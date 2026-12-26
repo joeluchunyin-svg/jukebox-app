@@ -1,13 +1,13 @@
 {
-  "name": "Jukebox — het Gouden Bord",
+  "name": "Jukebox — The Golden Board",
   "short_name": "Jukebox",
-  "description": "Offline muziekspeler in Umineko-stijl — Beatrice's gouden vlinders, Battler aan het bord.",
+  "description": "An offline music player themed after Umineko no Naku Koro ni — Beatrice's golden butterflies, Battler at the board.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#140a1f",
-  "theme_color": "#140a1f",
+  "background_color": "#08070c",
+  "theme_color": "#08070c",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
