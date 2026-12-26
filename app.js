@@ -288,7 +288,7 @@ function renderNowPlaying(){
   const tr = has ? JB.tracks[JB.idx] : null;
   if (!has) {
     host.innerHTML = `<div class="np-empty">
-      <div class="mascot hero-crest">${coverSvg()}</div>
+      <img class="mascot hero-portrait" src="art/beatrice.jpg" alt="Beatrice, the Golden Witch">
       <h2>Beatrice Welcomes You</h2>
       <p>Choose a piece from the board — or let Battler decide the fate (shuffle).</p>
       <button class="shufflebtn" id="npShuffleBtn" style="margin-top:6px">${battlerSvg()} <span>Let Battler choose</span></button>
