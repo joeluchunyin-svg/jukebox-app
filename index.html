@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Jukebox — het Gouden Bord</title>
-<meta name="description" content="Offline muziekspeler in Umineko no Naku Koro ni-stijl — Beatrice's gouden vlinders, Battler aan het bord, en de waarheid in rood en blauw. Werkt zonder internet.">
-<meta name="theme-color" content="#140a1f">
+<title>Jukebox — The Golden Board</title>
+<meta name="description" content="An offline music player themed after Umineko no Naku Koro ni — Beatrice's golden butterflies, Battler at the board, truth in red and blue. Works with no internet.">
+<meta name="theme-color" content="#08070c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -19,23 +19,23 @@
 
   <!-- mobile top bar -->
   <div class="topbar">
-    <div class="brand"><span class="dot">🦋</span>Jukebox</div>
-    <div class="search-wrap"><span class="ic">🔍</span><input id="searchMobile" type="text" placeholder="Zoek een stuk op het bord"></div>
-    <button class="libbtn" id="openLibBtn" title="Het Bord">☰</button>
+    <div class="brand"><span class="dot" id="brandDotMobile"></span>Jukebox</div>
+    <div class="search-wrap"><span class="ic" id="searchIcoMobile"></span><input id="searchMobile" type="text" placeholder="Search the board"></div>
+    <button class="libbtn" id="openLibBtn" title="The Board"></button>
   </div>
 
   <div class="shell">
     <!-- desktop sidebar / library -->
     <aside class="sidebar">
       <div class="brand">
-        <span class="dot">🦋</span>Jukebox
+        <span class="dot" id="brandDotDesktop"></span>Jukebox
         <span class="net" id="netIndicator"><span class="b"></span><span id="netLabel">offline</span></span>
       </div>
-      <div class="tagline">— zonder liefde kun je het niet horen —</div>
-      <div class="search-wrap"><span class="ic">🔍</span><input id="searchDesktop" type="text" placeholder="Zoek een stuk op het bord"></div>
-      <button class="shufflebtn" id="shuffleAllBtn">Laat Battler kiezen (shuffle)</button>
-      <div class="lib-head"><span id="libCountDesktop">Het Bord</span>
-        <button class="addbtn" id="addBtnDesktop" title="Nieuw stuk toevoegen">＋</button>
+      <div class="tagline">— without love, it cannot be heard —</div>
+      <div class="search-wrap"><span class="ic" id="searchIcoDesktop"></span><input id="searchDesktop" type="text" placeholder="Search the board"></div>
+      <button class="shufflebtn" id="shuffleAllBtn">Let Battler choose (shuffle)</button>
+      <div class="lib-head"><span id="libCountDesktop">The Board</span>
+        <button class="addbtn" id="addBtnDesktop" title="Add a new piece"></button>
       </div>
       <input id="fileInputDesktop" type="file" accept="audio/*,.opus,.ogg,.mp3,.m4a,.wav,.flac" multiple class="hide">
       <div class="track-list" id="trackListDesktop"></div>
@@ -53,17 +53,17 @@
     <div class="player-track" id="playerTrackInfo">
       <div class="player-cover" id="playerCover"></div>
       <div class="player-meta">
-        <div class="player-name" id="playerName">Nog geen stuk gekozen</div>
-        <div class="player-tag" id="playerTag">Kies een stuk van het bord</div>
+        <div class="player-name" id="playerName">No piece chosen yet</div>
+        <div class="player-tag" id="playerTag">Choose a piece from the board</div>
       </div>
     </div>
     <div class="player-center">
       <div class="player-btns">
-        <button class="np-c" id="pShuffle" title="shuffle">🔀</button>
-        <button class="np-c" id="pPrev" title="vorige">⏮</button>
-        <button class="np-c big" id="pToggle" title="afspelen/pauze">▶</button>
-        <button class="np-c" id="pNext" title="volgende">⏭</button>
-        <button class="np-c" id="pRepeat" title="herhaal">🔁</button>
+        <button class="np-c" id="pShuffle" title="shuffle"></button>
+        <button class="np-c" id="pPrev" title="previous"></button>
+        <button class="np-c big" id="pToggle" title="play/pause"></button>
+        <button class="np-c" id="pNext" title="next"></button>
+        <button class="np-c" id="pRepeat" title="repeat"></button>
       </div>
       <div class="player-seek">
         <span id="pCur">0:00</span>
@@ -72,8 +72,8 @@
       </div>
     </div>
     <div class="player-right">
-      <button class="installbtn hide" id="installBtn">🦋 App installeren</button>
-      <span>🔊</span>
+      <button class="installbtn hide" id="installBtn">Install app</button>
+      <span id="volIco"></span>
       <input id="pVol" type="range" min="0" max="100" value="100">
     </div>
   </div>
@@ -84,9 +84,9 @@
 <div class="mobile-sheet" id="mobileSheet">
   <div class="sheet-grip"></div>
   <div class="sheet-head">
-    <h3 id="libCountMobile">Het Bord</h3>
-    <button class="addbtn" id="addBtnMobile" title="Nieuw stuk toevoegen">＋</button>
-    <button class="sheet-close" id="closeSheetBtn">✕</button>
+    <h3 id="libCountMobile">The Board</h3>
+    <button class="addbtn" id="addBtnMobile" title="Add a new piece"></button>
+    <button class="sheet-close" id="closeSheetBtn"></button>
   </div>
   <input id="fileInputMobile" type="file" accept="audio/*,.opus,.ogg,.mp3,.m4a,.wav,.flac" multiple class="hide">
   <div class="track-list" id="trackListMobile" style="padding:0 10px 16px"></div>
