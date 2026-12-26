@@ -1,42 +1,56 @@
 /* ====================================================================
-   JUKEBOX PWA — Spotify-achtige offline muziekspeler
-   - Standaardnummers geladen uit tracks/ (gecachet door de service worker)
-   - Eigen nummers geïmporteerd → opgeslagen in IndexedDB (blijft op je toestel)
-   - Werkt volledig offline na de eerste keer laden / installeren
+   JUKEBOX PWA — an offline music player
+   - Default tracks load from tracks/ (cached by the service worker)
+   - Imported tracks are saved in IndexedDB (stay on this device)
+   - Works fully offline after the first load / once installed
 ==================================================================== */
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
-/* ===== Umineko no Naku Koro ni art =====
-   Original stylised fan-art interpretations, not traced copies: Beatrice's
-   golden-butterfly crest as the record cover, Beatrice herself as the
-   mascot, Battler on the "fate" (shuffle) controls, and a stake-of-purgatory
-   glyph for banishing a track from the board. */
+/* ===== clean line icons (Feather-style), coloured via currentColor ===== */
+const ICONS = {
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="20.5" y1="20.5" x2="15.3" y2="15.3"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>',
+  speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" stroke="none"/><path d="M16.3 9a4 4 0 010 6"/><path d="M18.8 6.5a7.5 7.5 0 010 11"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M6.5 4.2v15.6l14-7.8-14-7.8Z" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.6" height="16" rx="1.2" fill="currentColor"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.2" fill="currentColor"/></svg>',
+  prev: '<svg viewBox="0 0 24 24"><path d="M19.5 5.3v13.4l-10.7-6.7 10.7-6.7Z" fill="currentColor"/><rect x="4.3" y="5.3" width="2.2" height="13.4" rx="1" fill="currentColor"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M4.5 5.3v13.4l10.7-6.7L4.5 5.3Z" fill="currentColor"/><rect x="17.5" y="5.3" width="2.2" height="13.4" rx="1" fill="currentColor"/></svg>',
+  repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 8h11.5a4 4 0 014 4v1"/><polyline points="15 4.3 20 8 15 11.7"/><path d="M19.5 16H8a4 4 0 01-4-4v-1"/><polyline points="9 19.7 4 16 9 12.3"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="5.5" y1="5.5" x2="18.5" y2="18.5"/><line x1="18.5" y1="5.5" x2="5.5" y2="18.5"/></svg>',
+  add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  install: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12.5"/><polyline points="7 11 12 16 17 11"/><path d="M5 19.5h14"/></svg>',
+};
 
-/* every inline SVG below carries ids inside its <defs>; since several copies can be on
-   the page at once (track rows, player bar, now-playing), each one is instantiated
-   through svgWithUid() so its gradient ids never collide with another copy's. */
+/* ===== Umineko no Naku Koro ni art =====
+   Original stylised fan-art, not traced copies, drawn after the official
+   Umineko no Naku Koro ni manga covers (Ryukishi07 / Kei Natsumi, Souichirou,
+   Jiro Suzuki) as reference: a deep night-gold palette, Beatrice's flame-hem
+   gown and swirling gold butterflies, Battler's challenge, and the stake of
+   purgatory that marks a piece banished from the board.
+   Every instance goes through svgWithUid() so repeated copies on one page
+   never collide on a shared gradient id. */
 let __svgUidCounter = 0;
 function svgWithUid(tpl){ const u = 'u' + (__svgUidCounter++); return tpl.replace(/\{U\}/g, u); }
 
-/* Beatrice's sigil: a golden butterfly in a witch's wax-seal crest — used as the record cover / track icon */
-const COVER_SVG_TPL = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="bgp{U}" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#3a1a5c"/><stop offset="1" stop-color="#160826"/></radialGradient><linearGradient id="wg2{U}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#8a6b1a"/></linearGradient></defs><circle cx="50" cy="50" r="47" fill="url(#bgp{U})" stroke="#d4af37" stroke-width="2.5"/><circle cx="50" cy="50" r="40" fill="none" stroke="#d4af37" stroke-width="1" stroke-dasharray="2 4" opacity=".6"/><path d="M42 20 L46 28 L50 18 L54 28 L58 20 L56 32 L44 32Z" fill="url(#wg2{U})" stroke="#5c3a10" stroke-width=".6"/><g transform="translate(0,9)"><path d="M50 50 C 28 20,6 30,22 52 C 6 70,30 84,50 58Z" fill="url(#wg2{U})" stroke="#3a1a5c" stroke-width="1.2"/><path d="M50 50 C 72 20,94 30,78 52 C 94 70,70 84,50 58Z" fill="url(#wg2{U})" stroke="#3a1a5c" stroke-width="1.2"/><ellipse cx="50" cy="52" rx="3" ry="15" fill="#1c0c30"/><path d="M50 39 Q44 29 38 26" stroke="#1c0c30" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M50 39 Q56 29 62 26" stroke="#1c0c30" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="32" cy="46" r="3" fill="#7a1f3a" opacity=".75"/><circle cx="68" cy="46" r="3" fill="#7a1f3a" opacity=".75"/></g><rect x="47" y="2" width="6" height="6" fill="#d4af37" transform="rotate(45 50 5)"/><rect x="47" y="92" width="6" height="6" fill="#d4af37" transform="rotate(45 50 95)"/><rect x="2" y="47" width="6" height="6" fill="#d4af37" transform="rotate(45 5 50)"/><rect x="92" y="47" width="6" height="6" fill="#d4af37" transform="rotate(45 95 50)"/></svg>';
+/* Beatrice's sigil: a monarch-winged golden butterfly in a witch's seal — the record cover / track icon */
+const COVER_SVG_TPL = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="bgp{U}" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#1c1a2e"/><stop offset="1" stop-color="#07060c"/></radialGradient><linearGradient id="wg2{U}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe3a0"/><stop offset=".45" stop-color="#f0ab3d"/><stop offset="1" stop-color="#b5680f"/></linearGradient></defs><circle cx="50" cy="50" r="47" fill="url(#bgp{U})" stroke="#d4af37" stroke-width="2.2"/><circle cx="50" cy="50" r="40" fill="none" stroke="#d4af37" stroke-width=".8" stroke-dasharray="1.5 3.5" opacity=".65"/><g transform="translate(0,6)"><path d="M50 50 C30 24,10 22,14 42 C4 48,10 64,26 58 C20 70,34 80,44 66 C46 70,54 70,56 66 C66 80,80 70,74 58 C90 64,96 48,86 42 C90 22,70 24,50 50Z" fill="url(#wg2{U})" stroke="#2a1608" stroke-width="1"/><path d="M50 50 C44 34,30 30,30 42 C22 44,26 56,36 52" fill="none" stroke="#2a1608" stroke-width=".8" opacity=".55"/><path d="M50 50 C56 34,70 30,70 42 C78 44,74 56,64 52" fill="none" stroke="#2a1608" stroke-width=".8" opacity=".55"/><ellipse cx="50" cy="51" rx="2.6" ry="15" fill="#140b22"/><path d="M50 38 Q45 29 39 26" stroke="#140b22" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M50 38 Q55 29 61 26" stroke="#140b22" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="23" cy="47" r="2.6" fill="#fff6e0" opacity=".85"/><circle cx="77" cy="47" r="2.6" fill="#fff6e0" opacity=".85"/><circle cx="36" cy="63" r="1.8" fill="#fff6e0" opacity=".7"/><circle cx="64" cy="63" r="1.8" fill="#fff6e0" opacity=".7"/></g><rect x="47" y="3" width="5" height="5" fill="#d4af37" transform="rotate(45 49.5 5.5)"/><rect x="47" y="92" width="5" height="5" fill="#d4af37" transform="rotate(45 49.5 94.5)"/><rect x="3" y="47" width="5" height="5" fill="#d4af37" transform="rotate(45 5.5 49.5)"/><rect x="92" y="47" width="5" height="5" fill="#d4af37" transform="rotate(45 94.5 49.5)"/></svg>';
 function coverSvg(){ return svgWithUid(COVER_SVG_TPL); }
 
-/* Beatrice, the Golden Witch: drill-curled blonde hair, gold-trimmed gothic gown, wine glass, a rose, golden butterflies in attendance */
-const MASCOT_SVG_TPL = '<svg viewBox="0 0 100 130" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bgown{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a2a82"/><stop offset="1" stop-color="#1c0c30"/></linearGradient><linearGradient id="bhair{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#d4af37"/></linearGradient></defs><g opacity=".85"><path d="M12 42 C 6 36,0 38,4 44 C 0 50,6 52,12 46Z" fill="url(#bhair{U})"/><path d="M88 32 C 94 26,100 28,96 34 C 100 40,94 42,88 36Z" fill="url(#bhair{U})"/></g><path d="M18 46 Q8 72 20 94 Q27 78 24 58Z" fill="url(#bhair{U})"/><path d="M82 46 Q92 72 80 94 Q73 78 76 58Z" fill="url(#bhair{U})"/><path d="M34 72 Q50 64 66 72 L78 124 Q50 134 22 124Z" fill="url(#bgown{U})" stroke="#d4af37" stroke-width="1.6"/><path d="M26 118 Q50 128 74 118" stroke="#d4af37" stroke-width="2" fill="none"/><path d="M40 74 L60 74 L58 94 L42 94Z" fill="#2a1240" stroke="#d4af37" stroke-width="1"/><circle cx="32" cy="74" r="8" fill="url(#bgown{U})" stroke="#d4af37" stroke-width="1.2"/><circle cx="68" cy="74" r="8" fill="url(#bgown{U})" stroke="#d4af37" stroke-width="1.2"/><circle cx="50" cy="56" r="15" fill="#ffe6cf"/><path d="M33 50 Q35 26 50 24 Q65 26 67 50 Q56 40 50 41 Q44 40 33 50Z" fill="url(#bhair{U})"/><path d="M50 22 q3 -8 7 -5 q-2 3 -3 7" fill="url(#bhair{U})"/><circle cx="44" cy="57" r="1.8" fill="#3a1a5c"/><circle cx="56" cy="57" r="1.8" fill="#3a1a5c"/><circle cx="58.5" cy="61.5" r=".9" fill="#7a1f3a"/><path d="M45 63 Q50 67 56 62" stroke="#a9654a" stroke-width="1.2" fill="none" stroke-linecap="round"/><g transform="translate(70,96)"><path d="M0 0 L8 0 L4 7Z" fill="none" stroke="#d4af37" stroke-width="1.1"/><path d="M4 7 L4 13" stroke="#d4af37" stroke-width="1.1"/><path d="M0 13 L8 13" stroke="#d4af37" stroke-width="1.1"/><path d="M0.6 1 L7.4 1 L5 5.6 L3 5.6Z" fill="#7a1f3a"/></g><g transform="translate(18,98)"><circle cx="4" cy="2" r="4" fill="#9c1f3a"/><circle cx="4" cy="2" r="2" fill="#c23b58"/><path d="M4 6 L4 16" stroke="#2f6b3a" stroke-width="1.3"/></g></svg>';
+/* Beatrice, the Golden Witch: wild gold hair, a black gothic gown flaring into a flame-gold hem, gold butterflies in attendance */
+const MASCOT_SVG_TPL = '<svg viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="fhem{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1608"/><stop offset=".35" stop-color="#b5680f"/><stop offset=".7" stop-color="#f0ab3d"/><stop offset="1" stop-color="#ffe3a0"/></linearGradient><linearGradient id="bodice{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#201c30"/><stop offset="1" stop-color="#07060c"/></linearGradient><linearGradient id="hair{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9b0"/><stop offset="1" stop-color="#d4af37"/></linearGradient></defs><g opacity=".9"><path d="M14 56 C6 50,-2 53,2 59 C-2 65,6 68,14 61Z" fill="url(#hair{U})"/><path d="M106 44 C114 38,122 41,118 47 C122 53,114 56,106 49Z" fill="url(#hair{U})"/><path d="M8 78 C0 76,-4 82,2 86 C-2 92,6 94,12 88Z" fill="url(#hair{U})" opacity=".8"/></g><path d="M30 98 Q60 86 90 98 L104 142 Q60 150 16 142Z" fill="url(#fhem{U})" stroke="#d4af37" stroke-width="1.4"/><path d="M38 90 Q60 82 82 90 L86 108 Q60 100 34 108Z" fill="url(#bodice{U})" stroke="#d4af37" stroke-width="1.6"/><path d="M42 66 L78 66 L75 92 L45 92Z" fill="url(#bodice{U})" stroke="#d4af37" stroke-width="1.6"/><circle cx="38" cy="70" r="9" fill="url(#bodice{U})" stroke="#d4af37" stroke-width="1.3"/><circle cx="82" cy="70" r="9" fill="url(#bodice{U})" stroke="#d4af37" stroke-width="1.3"/><path d="M52 66 L60 78 L68 66" fill="none" stroke="#d4af37" stroke-width="1.1"/><circle cx="60" cy="48" r="17" fill="#ffe3bd"/><path d="M36 42 Q33 14 60 10 Q87 14 84 42 Q78 24 60 26 Q42 24 36 42Z" fill="url(#hair{U})"/><path d="M34 40 Q24 54 30 70 Q36 56 40 46Z" fill="url(#hair{U})"/><path d="M86 40 Q96 54 90 70 Q84 56 80 46Z" fill="url(#hair{U})"/><path d="M60 9 q5 -10 10 -6 q-3 4 -4 9" fill="url(#hair{U})"/><path d="M50 46 q2.5 -2.5 5 0" stroke="#1a1026" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M65 46 q2.5 -2.5 5 0" stroke="#1a1026" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="71" cy="54" r="1" fill="#7a1f3a"/><path d="M53 57 Q60 61 67 56" stroke="#a9654a" stroke-width="1.3" fill="none" stroke-linecap="round"/><g transform="translate(90,108)"><path d="M0 0 L9 0 L4.5 8Z" fill="none" stroke="#d4af37" stroke-width="1.1"/><path d="M4.5 8 L4.5 15" stroke="#d4af37" stroke-width="1.1"/><path d="M0 15 L9 15" stroke="#d4af37" stroke-width="1.1"/><path d="M0.7 1.1 L8.3 1.1 L5.6 6.4 L3.4 6.4Z" fill="#7a1f3a"/></g><g transform="translate(16,110)"><circle cx="5" cy="3" r="5" fill="#8c1530"/><circle cx="5" cy="3" r="2.4" fill="#c23b58"/><path d="M5 8 L5 19" stroke="#1d4d28" stroke-width="1.5"/></g></svg>';
 function mascotSvg(){ return svgWithUid(MASCOT_SVG_TPL); }
 
-/* Battler Ushiromiya: tousled auburn hair, open collar, a challenger's smirk — the hand that moves against fate */
-const BATTLER_SVG_TPL = '<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bthair{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a5530"/><stop offset="1" stop-color="#5a2e18"/></linearGradient></defs><circle cx="30" cy="30" r="27" fill="#1c0f2b" stroke="#d4af37" stroke-width="1.6"/><path d="M14 56 Q30 46 46 56 L46 60 L14 60Z" fill="#e9e2cf"/><path d="M24 44 L30 50 L36 44 L34 56 L26 56Z" fill="#1c0f2b"/><circle cx="30" cy="34" r="12" fill="#ffe0bb"/><path d="M18 30 Q16 14 30 12 Q44 14 42 30 Q36 20 30 22 Q24 20 18 30Z" fill="url(#bthair{U})"/><path d="M16 28 q-4 2 -2 6" stroke="url(#bthair{U})" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M23 33 q2 -2 4 0" stroke="#2a1a12" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M33 33 q2 -2 4 0" stroke="#2a1a12" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M25 40 Q30 44 36 39" stroke="#a9654a" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
+/* Battler Ushiromiya: tousled auburn hair, cream jacket, red shirt and dark tie, a challenger's smirk */
+const BATTLER_SVG_TPL = '<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bthair{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5452c"/><stop offset="1" stop-color="#6b2415"/></linearGradient><linearGradient id="bjacket{U}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3e6b8"/><stop offset="1" stop-color="#d8c489"/></linearGradient></defs><circle cx="30" cy="30" r="27" fill="#07060c" stroke="#d4af37" stroke-width="1.5"/><path d="M11 58 Q30 44 49 58 L49 60 L11 60Z" fill="url(#bjacket{U})"/><path d="M22 46 L30 52 L38 46 L36 58 L24 58Z" fill="#8c1f26"/><path d="M27 47 L30 51 L33 47" fill="none" stroke="#1a1310" stroke-width="1.1"/><circle cx="30" cy="34" r="12" fill="#f2cfa0"/><path d="M17 31 Q14 13 30 11 Q46 13 43 31 Q36 20 30 22 Q24 20 17 31Z" fill="url(#bthair{U})"/><path d="M15 29 q-4 2 -2 7" stroke="url(#bthair{U})" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M41 29 q4 1 3 6" stroke="url(#bthair{U})" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M23 33.5 q2 -2.2 4 0" stroke="#1a1310" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M33 33.5 q2 -2.2 4 0" stroke="#1a1310" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M24.5 40 Q30 44.5 36.5 39" stroke="#8a4a32" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
 function battlerSvg(){ return svgWithUid(BATTLER_SVG_TPL); }
 
 /* a stake of purgatory: the mark used to banish a piece from the board */
 const STAKE_SVG = '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><line x1="20" y1="5" x2="20" y2="36" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><line x1="9" y1="15" x2="31" y2="15" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M20 3 L14 11 L26 11Z" fill="currentColor"/></svg>';
 
-/* a single golden butterfly, for the particles that drift up while a piece plays */
-const BUTTERFLY_PARTICLE_SVG_TPL = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="pwg{U}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#8a6b1a"/></linearGradient></defs><path d="M32 30 C14 6,-4 14,10 32 C-2 46,16 56,32 36Z" fill="url(#pwg{U})" opacity=".9"/><path d="M32 30 C50 6,68 14,54 32 C66 46,48 56,32 36Z" fill="url(#pwg{U})" opacity=".9"/><ellipse cx="32" cy="32" rx="2.2" ry="11" fill="#2a1240"/></svg>';
+/* a single golden butterfly, for the particles that drift up while a piece plays, and the brand mark */
+const BUTTERFLY_PARTICLE_SVG_TPL = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="pwg{U}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe3a0"/><stop offset=".5" stop-color="#f0ab3d"/><stop offset="1" stop-color="#b5680f"/></linearGradient></defs><path d="M32 30 C20 16,2 18,8 30 C0 38,10 48,24 40" fill="url(#pwg{U})" opacity=".92" stroke="#2a1608" stroke-width=".6"/><path d="M32 30 C44 16,62 18,56 30 C64 38,54 48,40 40" fill="url(#pwg{U})" opacity=".92" stroke="#2a1608" stroke-width=".6"/><ellipse cx="32" cy="32" rx="2" ry="10" fill="#140b22"/></svg>';
 function butterflyParticleSvg(){ return svgWithUid(BUTTERFLY_PARTICLE_SVG_TPL); }
 
 const JB = { tracks: [], idx: -1, playing: false, shuffle: false, repeat: false, vol: 1, search: '' };
@@ -52,7 +66,7 @@ function loadSettings(){
   try { const s = JSON.parse(localStorage.getItem('jbSettings') || '{}'); JB.shuffle = !!s.shuffle; JB.repeat = !!s.repeat; JB.vol = (s.vol == null ? 1 : s.vol); } catch (e) {}
 }
 
-/* ---------- IndexedDB (eigen geïmporteerde nummers) ---------- */
+/* ---------- IndexedDB (your imported tracks) ---------- */
 function dbOpen(){
   return new Promise((res, rej) => {
     const r = indexedDB.open('jukeboxPWA', 1);
@@ -75,16 +89,16 @@ async function init(){
   a.addEventListener('timeupdate', onTick);
   a.addEventListener('play', () => { JB.playing = true; refreshPlayState(); });
   a.addEventListener('pause', () => { JB.playing = false; refreshPlayState(); });
-  a.addEventListener('error', () => { if (true) next(); });
+  a.addEventListener('error', () => { next(); });
 
-  // standaardnummers (uit tracks/, door de service worker gecachet)
+  // default tracks (from tracks/, cached by the service worker)
   try {
     const res = await fetch('tracks-meta.json');
     const meta = await res.json();
     meta.forEach((t) => JB.tracks.push({ id: t.id, name: t.name, url: 'tracks/' + t.file, def: true }));
-  } catch (e) { /* offline en nog niet gecachet: sla standaardnummers over */ }
+  } catch (e) { /* offline and not yet cached: skip the default tracks */ }
 
-  // eigen geïmporteerde nummers
+  // your imported tracks
   try {
     const list = await dbAll();
     list.forEach((rec) => { try { JB.tracks.push({ id: rec.id, name: rec.name, url: URL.createObjectURL(rec.blob), blob: rec.blob }); } catch (e) {} });
@@ -100,8 +114,25 @@ async function init(){
 }
 
 function wireUI(){
-  const shuffleAllBtn = $('#shuffleAllBtn'); if (shuffleAllBtn) shuffleAllBtn.innerHTML = battlerSvg() + ' Laat Battler kiezen (shuffle)';
-  const pShuffleBtn = $('#pShuffle'); if (pShuffleBtn) { pShuffleBtn.innerHTML = battlerSvg(); pShuffleBtn.title = 'laat Battler beslissen (shuffle)'; pShuffleBtn.classList.add('battler'); }
+  const setIcon = (sel, name) => { const el = $(sel); if (el) el.innerHTML = ICONS[name]; };
+  $('#brandDotMobile').innerHTML = butterflyParticleSvg();
+  $('#brandDotDesktop').innerHTML = butterflyParticleSvg();
+  setIcon('#searchIcoMobile', 'search');
+  setIcon('#searchIcoDesktop', 'search');
+  setIcon('#openLibBtn', 'menu');
+  setIcon('#addBtnDesktop', 'add');
+  setIcon('#addBtnMobile', 'add');
+  setIcon('#closeSheetBtn', 'close');
+  setIcon('#pPrev', 'prev');
+  setIcon('#pNext', 'next');
+  setIcon('#pToggle', 'play');
+  setIcon('#pRepeat', 'repeat');
+  setIcon('#volIco', 'speaker');
+  const installBtn = $('#installBtn'); if (installBtn) installBtn.innerHTML = ICONS.install + ' <span>Install app</span>';
+
+  const shuffleAllBtn = $('#shuffleAllBtn'); if (shuffleAllBtn) shuffleAllBtn.innerHTML = battlerSvg() + ' <span>Let Battler choose (shuffle)</span>';
+  const pShuffleBtn = $('#pShuffle'); if (pShuffleBtn) { pShuffleBtn.innerHTML = battlerSvg(); pShuffleBtn.title = 'Let Battler decide (shuffle)'; pShuffleBtn.classList.add('battler'); }
+
   wire('#shuffleAllBtn', 'click', shuffleAll);
   wire('#pToggle', 'click', toggle);
   wire('#pPrev', 'click', prev);
@@ -120,16 +151,14 @@ function wireUI(){
   wire('#openLibBtn', 'click', openSheet);
   wire('#closeSheetBtn', 'click', closeSheet);
   wire('#sheetBackdrop', 'click', closeSheet);
-
-  wire('#playerTrackInfo', 'click', () => { if (window.matchMedia('(max-width:860px)').matches) { /* mobile: tap opens library instead of a modal now-playing (now-playing is the main view) */ } });
 }
 function wire(sel, ev, fn){ const el = $(sel); if (el) el['on' + ev] = fn; }
 function syncSearchInputs(src){ ['#searchDesktop', '#searchMobile'].forEach((sel) => { const el = $(sel); if (el && el !== src) el.value = JB.search; }); }
 
-/* ---------- afspelen ----------
-   Sommige (vooral geïmporteerde) audiobestanden melden duration=Infinity/NaN
-   totdat je even naar het einde "seekt" — bekende browserbeperking bij
-   bestanden zonder duur-info in de header. Dit lost dat stil op. */
+/* ---------- playback ----------
+   Some (mostly imported) audio files report duration=Infinity/NaN until you
+   seek near the end once — a known browser quirk for files with no duration
+   in their header. This resolves it silently. */
 function fixDurationQuirk(a){
   if (a.__durFixed) return;
   a.__durFixed = true;
@@ -208,7 +237,7 @@ function deleteTrack(id){
   render();
 }
 
-/* ---------- duur ophalen ---------- */
+/* ---------- duration lookup ---------- */
 function probeDur(tr){
   if (tr.dur != null || !tr.url) return;
   const a = new Audio(); a.preload = 'metadata';
@@ -229,11 +258,11 @@ function visibleTracks(){ if (!JB.search) return JB.tracks; return JB.tracks.fil
 function trackRowHTML(tr, i){
   const active = i === JB.idx;
   return `<div class="track-row ${active ? 'active' : ''}" data-i="${i}">
-    <span class="t-play-ind">${active && JB.playing ? '♪' : (active ? '⏸' : '')}</span>
+    <span class="t-play-ind">${active ? (JB.playing ? ICONS.speaker : ICONS.pause) : ''}</span>
     <div class="t-ico">${coverSvg()}</div>
-    <div class="t-main"><div class="t-name">${escapeHtml(tr.name)}</div><div class="t-sub">${tr.def ? "Beatrice's erfenis" : "Battler's bijdrage"}</div></div>
+    <div class="t-main"><div class="t-name">${escapeHtml(tr.name)}</div><div class="t-sub">${tr.def ? "Beatrice's Legacy" : "Battler's Contribution"}</div></div>
     <span class="t-dur">${tr.dur ? fmtT(tr.dur) : ''}</span>
-    ${tr.def ? '' : `<button class="t-del" data-id="${tr.id}" title="verbannen (verwijderen)">${STAKE_SVG}</button>`}
+    ${tr.def ? '' : `<button class="t-del" data-id="${tr.id}" title="Banish (remove)">${STAKE_SVG}</button>`}
   </div>`;
 }
 function escapeHtml(s){ return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -243,12 +272,12 @@ function renderLibrary(){
   const idxMap = JB.tracks; // keep real indices for data-i
   const html = list.length
     ? list.map((tr) => trackRowHTML(tr, idxMap.indexOf(tr))).join('')
-    : `<div class="empty-lib">${JB.search ? 'Geen stukken gevonden op het bord.' : 'Het bord is nog leeg. Voeg een stuk toe met de ＋ knop.'}</div>`;
+    : `<div class="empty-lib">${JB.search ? 'No pieces found on the board.' : 'The board is still empty. Add a piece with the + button.'}</div>`;
   ['#trackListDesktop', '#trackListMobile'].forEach((sel) => { const el = $(sel); if (el) el.innerHTML = html; });
   $$('.track-row').forEach((el) => { el.onclick = (ev) => { if (ev.target.closest('.t-del')) return; play(+el.dataset.i); closeSheet(); }; });
   $$('.t-del').forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); deleteTrack(b.dataset.id); }; });
-  const n = JB.tracks.length, eigen = JB.tracks.filter((t) => !t.def).length;
-  const label = `Het bord · ${n} stuk${n === 1 ? '' : 'ken'}${eigen ? ' · ' + eigen + ' van Battler' : ''}`;
+  const n = JB.tracks.length, own = JB.tracks.filter((t) => !t.def).length;
+  const label = `The Board · ${n} piece${n === 1 ? '' : 's'}${own ? ' · ' + own + " from Battler" : ''}`;
   const h1 = $('#libCountDesktop'); if (h1) h1.textContent = label;
   const h2 = $('#libCountMobile'); if (h2) h2.textContent = label;
 }
@@ -259,10 +288,10 @@ function renderNowPlaying(){
   const tr = has ? JB.tracks[JB.idx] : null;
   if (!has) {
     host.innerHTML = `<div class="np-empty">
-      <div class="mascot">${mascotSvg()}</div>
-      <h2>Beatrice verwelkomt je</h2>
-      <p>Kies een stuk van het bord — of laat Battler het lot (shuffle) beslissen.</p>
-      <button class="shufflebtn" id="npShuffleBtn" style="margin-top:6px">${battlerSvg()} Laat Battler kiezen</button>
+      <div class="mascot hero-crest">${coverSvg()}</div>
+      <h2>Beatrice Welcomes You</h2>
+      <p>Choose a piece from the board — or let Battler decide the fate (shuffle).</p>
+      <button class="shufflebtn" id="npShuffleBtn" style="margin-top:6px">${battlerSvg()} <span>Let Battler choose</span></button>
     </div>`;
     wire('#npShuffleBtn', 'click', shuffleAll);
     return;
@@ -270,20 +299,20 @@ function renderNowPlaying(){
   host.innerHTML = `
     <div class="np-art ${JB.playing ? 'bobbing' : ''}">${coverSvg()}</div>
     <div class="np-title ${JB.playing ? 'truth-red' : ''}">${escapeHtml(tr.name)}</div>
-    <div class="np-sub truth-blue">${tr.def ? "Beatrice's erfenis" : "Battler's bijdrage"} · het Bord</div>
+    <div class="np-sub truth-blue">${tr.def ? "Beatrice's Legacy" : "Battler's Contribution"} · The Board</div>
     <div class="np-seek-row">
       <span class="np-time" id="npCur">0:00</span>
       <input id="npSeek" type="range" min="0" max="1000" value="0">
       <span class="np-time r" id="npDur">0:00</span>
     </div>
     <div class="np-controls">
-      <button class="np-c battler ${JB.shuffle ? 'on' : ''}" id="npShuffle" title="laat Battler beslissen (shuffle)">${battlerSvg()}</button>
-      <button class="np-c" id="npPrev" title="vorige">⏮</button>
-      <button class="np-c big" id="npToggle" title="afspelen/pauze">${JB.playing ? '⏸' : '▶'}</button>
-      <button class="np-c" id="npNext" title="volgende">⏭</button>
-      <button class="np-c ${JB.repeat ? 'on' : ''}" id="npRepeat" title="herhaal">🔁</button>
+      <button class="np-c battler ${JB.shuffle ? 'on' : ''}" id="npShuffle" title="Let Battler decide (shuffle)">${battlerSvg()}</button>
+      <button class="np-c" id="npPrev" title="previous">${ICONS.prev}</button>
+      <button class="np-c big" id="npToggle" title="play/pause">${JB.playing ? ICONS.pause : ICONS.play}</button>
+      <button class="np-c" id="npNext" title="next">${ICONS.next}</button>
+      <button class="np-c ${JB.repeat ? 'on' : ''}" id="npRepeat" title="repeat">${ICONS.repeat}</button>
     </div>
-    <div class="np-vol"><span>🔊</span><input id="npVol" type="range" min="0" max="100" value="${Math.round(JB.vol * 100)}"></div>
+    <div class="np-vol"><span>${ICONS.speaker}</span><input id="npVol" type="range" min="0" max="100" value="${Math.round(JB.vol * 100)}"></div>
   `;
   wire('#npToggle', 'click', toggle);
   wire('#npPrev', 'click', prev);
@@ -303,11 +332,11 @@ function renderPlayerBar(){
   const has = JB.idx >= 0;
   const tr = has ? JB.tracks[JB.idx] : null;
   const nameEl = $('#playerName');
-  nameEl.textContent = has ? tr.name : 'Nog geen stuk gekozen';
+  nameEl.textContent = has ? tr.name : 'No piece chosen yet';
   nameEl.classList.toggle('truth-red', has && JB.playing);
-  $('#playerTag').textContent = has ? (tr.def ? "Beatrice's erfenis" : "Battler's bijdrage") : 'Kies een stuk van het bord';
+  $('#playerTag').textContent = has ? (tr.def ? "Beatrice's Legacy" : "Battler's Contribution") : 'Choose a piece from the board';
   $('#playerCover').innerHTML = coverSvg();
-  $('#pToggle').textContent = JB.playing ? '⏸' : '▶';
+  $('#pToggle').innerHTML = JB.playing ? ICONS.pause : ICONS.play;
   $('#pShuffle').classList.toggle('on', JB.shuffle);
   $('#pRepeat').classList.toggle('on', JB.repeat);
   $('#player').classList.toggle('playing', JB.playing);
@@ -317,7 +346,7 @@ function renderPlayerBar(){
 function refreshPlayState(){ renderPlayerBar(); renderNowPlaying(); }
 function render(){ renderLibrary(); renderNowPlaying(); renderPlayerBar(); }
 
-/* ---------- gouden vlinders (sierlijke deeltjes terwijl een stuk speelt) ---------- */
+/* ---------- golden butterflies (drift up while a piece plays) ---------- */
 let butterflyTimer = null;
 function spawnButterflies(active){
   if (active && !butterflyTimer) { spawnOneButterfly(); butterflyTimer = setInterval(spawnOneButterfly, 1900); }
@@ -337,7 +366,7 @@ function spawnOneButterfly(){
   el.addEventListener('animationend', () => el.remove());
 }
 
-/* ---------- mobiele bibliotheek-sheet ---------- */
+/* ---------- mobile library sheet ---------- */
 function openSheet(){ $('#sheetBackdrop').classList.add('open'); $('#mobileSheet').classList.add('open'); }
 function closeSheet(){ $('#sheetBackdrop').classList.remove('open'); $('#mobileSheet').classList.remove('open'); }
 
@@ -357,7 +386,7 @@ function registerSW(){
   }
 }
 
-/* ---------- installeer-prompt (Chrome/Edge/Android) ---------- */
+/* ---------- install prompt (Chrome/Edge/Android) ---------- */
 function wireInstallPrompt(){
   let deferred = null;
   window.addEventListener('beforeinstallprompt', (e) => {
