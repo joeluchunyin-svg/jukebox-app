@@ -1,6 +1,6 @@
 /* Jukebox PWA — service worker: caches the app shell + default tracks so the app
    works fully offline after the first load (or once installed). */
-const CACHE = 'jukebox-v2';
+const CACHE = 'jukebox-v3';
 const ASSETS = [
   './',
   'index.html',
