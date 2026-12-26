@@ -118,9 +118,10 @@ svg{display:block}
 }
 .main-inner{max-width:720px;margin:0 auto;padding:40px 28px 60px;display:flex;flex-direction:column;align-items:center;text-align:center;min-height:100%;position:relative}
 .np-empty{margin-top:8%;display:flex;flex-direction:column;align-items:center;gap:12px}
-.np-empty .mascot{width:140px;height:175px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.6))}
-.np-empty .hero-crest{width:min(190px,48vw);height:min(190px,48vw);border-radius:50%;border:4px double var(--accent);
-  box-shadow:0 16px 40px rgba(0,0,0,.6),0 0 24px 2px rgba(232,131,46,.25);animation:npbob 3.4s ease-in-out infinite}
+.np-empty .mascot{filter:drop-shadow(0 10px 24px rgba(0,0,0,.6))}
+.np-empty .hero-portrait{width:min(230px,56vw);height:auto;object-fit:cover;border-radius:14px;
+  border:4px double var(--accent);box-shadow:0 16px 40px rgba(0,0,0,.6),0 0 24px 2px rgba(232,131,46,.25);
+  animation:npbob 3.4s ease-in-out infinite}
 .np-empty h2{margin:4px 0 0;font-size:22px;font-weight:700;color:var(--accent);letter-spacing:.3px}
 .np-empty p{margin:0;color:var(--text-sub);font-size:13.5px;font-style:italic;max-width:320px}
 
