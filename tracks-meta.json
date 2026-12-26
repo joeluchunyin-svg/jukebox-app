@@ -1,0 +1,23 @@
+[
+  {
+    "id": "def-1",
+    "name": "Fate/stay night — Keiyaku",
+    "file": "def-1.ogg",
+    "mime": "audio/ogg",
+    "bytes": 911880
+  },
+  {
+    "id": "def-2",
+    "name": "Ika Kaisou",
+    "file": "def-2.ogg",
+    "mime": "audio/ogg",
+    "bytes": 1004601
+  },
+  {
+    "id": "def-3",
+    "name": "In Early Spring",
+    "file": "def-3.ogg",
+    "mime": "audio/ogg",
+    "bytes": 1092787
+  }
+]
