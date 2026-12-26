@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jukebox</title>
+<meta name="description" content="Offline muziekspeler — jouw eigen Spotify-achtige jukebox, werkt zonder internet.">
+<meta name="theme-color" content="#121212">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jukebox">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- mobile top bar -->
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span>Jukebox</div>
+    <div class="search-wrap"><span class="ic">🔍</span><input id="searchMobile" type="text" placeholder="Zoek in je nummers"></div>
+    <button class="libbtn" id="openLibBtn" title="Bibliotheek">☰</button>
+  </div>
+
+  <div class="shell">
+    <!-- desktop sidebar / library -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="dot"></span>Jukebox
+        <span class="net" id="netIndicator"><span class="b"></span><span id="netLabel">offline</span></span>
+      </div>
+      <div class="search-wrap"><span class="ic">🔍</span><input id="searchDesktop" type="text" placeholder="Zoek in je nummers"></div>
+      <button class="shufflebtn" id="shuffleAllBtn">🔀 Alles afspelen (shuffle)</button>
+      <div class="lib-head"><span id="libCountDesktop">Je bibliotheek</span>
+        <button class="addbtn" id="addBtnDesktop" title="Nummer toevoegen">＋</button>
+      </div>
+      <input id="fileInputDesktop" type="file" accept="audio/*,.opus,.ogg,.mp3,.m4a,.wav,.flac" multiple class="hide">
+      <div class="track-list" id="trackListDesktop"></div>
+    </aside>
+
+    <!-- main / now playing -->
+    <main class="main">
+      <div class="main-inner" id="nowPlaying"></div>
+    </main>
+  </div>
+
+  <!-- bottom player bar -->
+  <div class="player" id="player">
+    <i class="player-seek-mobile" id="mobileSeekFill" style="position:absolute"><i id="mobileSeekBar"></i></i>
+    <div class="player-track" id="playerTrackInfo">
+      <div class="player-cover" id="playerCover"></div>
+      <div class="player-meta">
+        <div class="player-name" id="playerName">Geen nummer geselecteerd</div>
+        <div class="player-tag" id="playerTag">Kies iets uit je bibliotheek</div>
+      </div>
+    </div>
+    <div class="player-center">
+      <div class="player-btns">
+        <button class="np-c" id="pShuffle" title="shuffle">🔀</button>
+        <button class="np-c" id="pPrev" title="vorige">⏮</button>
+        <button class="np-c big" id="pToggle" title="afspelen/pauze">▶</button>
+        <button class="np-c" id="pNext" title="volgende">⏭</button>
+        <button class="np-c" id="pRepeat" title="herhaal">🔁</button>
+      </div>
+      <div class="player-seek">
+        <span id="pCur">0:00</span>
+        <input id="pSeek" type="range" min="0" max="1000" value="0">
+        <span id="pDur">0:00</span>
+      </div>
+    </div>
+    <div class="player-right">
+      <button class="installbtn hide" id="installBtn">⬇ App installeren</button>
+      <span>🔊</span>
+      <input id="pVol" type="range" min="0" max="100" value="100">
+    </div>
+  </div>
+</div>
+
+<!-- mobile library sheet -->
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<div class="mobile-sheet" id="mobileSheet">
+  <div class="sheet-grip"></div>
+  <div class="sheet-head">
+    <h3 id="libCountMobile">Je bibliotheek</h3>
+    <button class="addbtn" id="addBtnMobile" title="Nummer toevoegen">＋</button>
+    <button class="sheet-close" id="closeSheetBtn">✕</button>
+  </div>
+  <input id="fileInputMobile" type="file" accept="audio/*,.opus,.ogg,.mp3,.m4a,.wav,.flac" multiple class="hide">
+  <div class="track-list" id="trackListMobile" style="padding:0 10px 16px"></div>
+</div>
+
+<audio id="audio" preload="none"></audio>
+
+<script src="app.js"></script>
+</body>
+</html>
