@@ -1,13 +1,13 @@
 {
-  "name": "Jukebox",
+  "name": "Jukebox — het Gouden Bord",
   "short_name": "Jukebox",
-  "description": "Offline muziekspeler — jouw eigen Spotify-achtige jukebox",
+  "description": "Offline muziekspeler in Umineko-stijl — Beatrice's gouden vlinders, Battler aan het bord.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#121212",
-  "theme_color": "#121212",
+  "background_color": "#140a1f",
+  "theme_color": "#140a1f",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
