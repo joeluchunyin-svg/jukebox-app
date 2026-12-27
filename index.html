@@ -13,7 +13,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jukebox">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;display=swap" crossorigin="anonymous">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
+<link rel="stylesheet" href="fx.css?v=12">
 </head>
 <body>
 <div id="wall" aria-hidden="true"></div>
@@ -21,7 +22,7 @@
   <header id="top">
     <span id="brand"></span>
     <label class="search"><span id="searchIco"></span><input id="topSearch" type="search" placeholder="Search your music" autocomplete="off"></label>
-    <div class="top-end"><button class="btn" id="installBtn" data-act="install" hidden></button></div>
+    <div class="top-end"><button class="btn quiet" id="fxBtn" data-act="effects">Effects on</button><button class="btn" id="installBtn" data-act="install" hidden></button></div>
   </header>
 
   <aside id="side"></aside>
@@ -64,8 +65,9 @@
 <input id="wordsInput" type="file" accept=".txt,.lrc,text/plain" hidden>
 <audio id="audio" preload="none"></audio>
 
-<script src="art.js?v=11"></script>
-<script src="app.js?v=11"></script>
-<script src="pages.js?v=11"></script>
+<script src="art.js?v=12"></script>
+<script src="app.js?v=12"></script>
+<script src="pages.js?v=12"></script>
+<script src="fx.js?v=12"></script>
 </body>
 </html>
