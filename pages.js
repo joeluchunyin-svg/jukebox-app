@@ -10,7 +10,7 @@ function rail(title, inner, cls, more) {
     </header><div class="rail ${cls || ''}" id="${id}">${inner}</div></section>`;
 }
 const more = (go, text = 'Show all') => `<a class="link" href="#${go}">${text}</a>`;
-const head = (title, sub, extra) => `<header class="page-title"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra || ''}</header>`;
+const head = (title, sub, extra) => `<header class="page-title banner">${drift(bannerSet(), 70)}<div class="banner-text"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra || ''}</header>`;
 
 function songCard(id) {
   const t = byId(id);
@@ -77,7 +77,7 @@ const rows = (ids, key) => `<ol class="rows">${ids.map((id, i) => rowHTML(id, i,
 function listPage(key, extra) {
   const ids = songsOf(key);
   return `
-  <header class="page-head"><span class="page-cover">${listCover(key)}</span><div><h1>${esc(nameOf(key))}</h1><p>${plural(ids.length, 'song')}</p></div></header>
+  <header class="page-head banner">${drift(bannerSet(), 70)}<span class="page-cover">${listCover(key)}</span><div><h1>${esc(nameOf(key))}</h1><p>${plural(ids.length, 'song')}</p></div></header>
   <div class="page-actions">
     <button class="btn gold" data-act="playKey" data-key="${key}" ${ids.length ? '' : 'disabled'}>${ICONS.play}<span>Play</span></button>
     <button class="ctl ${JB.shuffle ? 'active' : ''}" data-act="shuffle" title="Shuffle">${ICONS.shuffle}</button>
@@ -96,6 +96,7 @@ function heroInner(c) {
   const list = withPictures();
   return `
     <span class="hero-bg" style="background-image:url('${src || 'art/scene-1.jpg'}')"></span>
+    ${nameBand(c.name)}
     <div class="hero-text">
       <p class="hero-kicker">${esc(c.title)}</p>
       <h1>${esc(c.name)}</h1>
@@ -105,7 +106,7 @@ function heroInner(c) {
       </div>
       ${list.length > 1 ? `<div class="dots">${list.map((x) => `<button class="${x.id === c.id ? 'on' : ''}" data-act="heroDot" data-id="${x.id}" title="${esc(x.name)}"></button>`).join('')}</div>` : ''}
     </div>
-    ${src ? `<a class="hero-art tilt" href="#who-${c.id}"><div class="char-in"><img class="char-img" src="${src}" alt="${esc(c.name)}"><span class="shine"></span></div>${flutter()}</a>` : ''}`;
+    ${src ? `<div class="hero-stage">${fans(c)}<a class="hero-art tilt" href="#who-${c.id}"><div class="char-in"><img class="char-img" src="${src}" alt="${esc(c.name)}"><span class="shine"></span></div>${flutter()}</a></div>` : fans(c)}`;
 }
 let heroShown = null;
 function paintHero(c) {
@@ -114,6 +115,7 @@ function paintHero(c) {
   heroShown = c.id;
   el.style.setProperty('--h', c.hue);
   el.innerHTML = heroInner(c);
+  el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
 }
 /* the banner walks through the cast on its own, and waits while you are pointing at it */
 setInterval(() => {
@@ -185,23 +187,29 @@ const VIEWS = {
     const c = heroCast();
     heroShown = c.id;
     const recent = known(JB.recent).slice(0, 10);
-    const art = pictures().filter((i) => !i.wide).slice(0, 14);
+    const art = shuffled(pictures().filter((i) => !i.wide)).slice(0, 14);
     return `
     <section class="hero" style="--h:${c.hue}">${heroInner(c)}</section>
     ${rail('Quick picks', JB.tracks.slice(0, 18).map((t) => quickRow(t.id)).join(''), JB.tracks.length > 6 ? 'quickgrid' : 'quickgrid few', `<button class="btn small" data-act="playKey" data-key="all">Play all</button>`)}
+    ${filmStrips()}
     ${rail('The cast', CAST.map(castCard).join(''), '', more('cast'))}
+    ${panelWall()}
     ${rail('Episodes', EPISODES.map(episodeCard).join(''), '', more('episodes'))}
+    ${feature('One board', 'Eight games', 0)}
     ${rail('Tea room', MOODS.map((m, i) => `<button class="mood" data-act="mood" data-i="${i}" style="background-image:url(art/scene-${m.scene}.jpg)"><span>${m.name}</span></button>`).join(''), '', more('tea', 'Open'))}
     ${rail('From the gallery', art.map(picTile).join(''), 'picrail', more('gallery'))}
+    ${feature('The witch is waiting', 'Take your seat', 1)}
     ${rail('Your songs', JB.tracks.map((t) => songCard(t.id)).join(''), '', `<button class="link" data-act="add">Add music</button>`)}
     ${recent.length ? rail('Recently played', recent.map(songCard).join(''), '') : ''}
-    ${rail('Playlists', playlistKeys().map(listCard).join(''), '', `<button class="link" data-act="newList">New playlist</button>`)}`;
+    ${rail('Playlists', playlistKeys().map(listCard).join(''), '', `<button class="link" data-act="newList">New playlist</button>`)}
+    ${filmStrips(1)}`;
   },
 
   explore() {
     const doors = [['cast', 'The cast', ICONS.cast, 6], ['episodes', 'Episodes', ICONS.book, 4], ['gallery', 'Gallery', ICONS.gallery, 1],
       ['words', 'Transcripts', ICONS.words, 7], ['tea', 'Tea room', ICONS.cup, 3], ['records', 'Records', ICONS.chart, 8]];
-    return `${head('Explore')}<div class="doors">${doors.map(([go, label, icon, scene]) => `<a class="door tilt" href="#${go}"><div class="char-in" style="background-image:url(art/scene-${scene}.jpg)">${icon}<span>${label}</span></div></a>`).join('')}</div>`;
+    const faces = shuffled(pictures().filter((i) => !i.wide));
+    return `${head('Explore')}<div class="doors">${doors.map(([go, label, icon, scene], n) => `<a class="door tilt" href="#${go}"><div class="char-in" style="background-image:url('${ART.images.length ? faces[n % faces.length].url : `art/scene-${scene}.jpg`}')">${icon}<span>${label}</span></div></a>`).join('')}</div>`;
   },
 
   cast() {
@@ -244,10 +252,12 @@ const VIEWS = {
 
   gallery() {
     const who = castById(JB.arg)?.id;
-    const art = pictures(who ? { who } : {});
-    return `${head('Gallery', plural(art.length, 'picture'), JB.wall ? '<button class="btn quiet" data-act="noWall">Clear wallpaper</button>' : '')}
-    <div class="chips"><a class="chip ${who ? '' : 'on'}" href="#gallery">All</a>${CAST.map((c) => `<a class="chip ${who === c.id ? 'on' : ''}" href="#gallery-${c.id}">${esc(c.name)}</a>`).join('')}</div>
-    ${art.length ? `<div class="masonry">${art.map(picTile).join('')}</div>` : emptyNote('Nothing for this character yet.')}`;
+    const fanOnly = JB.arg === 'fanart';
+    const art = fanOnly ? ART.images.filter((i) => i.fan) : pictures(who ? { who } : {});
+    const added = ART.images.some((i) => i.fan && i.url.startsWith('blob:'));
+    return `${head('Gallery', plural(art.length, 'picture'), `<div class="actions flush"><button class="btn" data-act="pictures">${ICONS.add}<span>Add fanart</span></button>${JB.wall ? '<button class="btn quiet" data-act="noWall">Clear wallpaper</button>' : ''}${added ? '<button class="btn quiet" data-act="dropFanart">Remove added</button>' : ''}</div>`)}
+    <div class="chips"><a class="chip ${who || fanOnly ? '' : 'on'}" href="#gallery">All</a><a class="chip ${fanOnly ? 'on' : ''}" href="#gallery-fanart">Fanart</a>${CAST.map((c) => `<a class="chip ${who === c.id ? 'on' : ''}" href="#gallery-${c.id}">${esc(c.name)}</a>`).join('')}</div>
+    ${art.length ? `<div class="masonry">${art.map(picTile).join('')}</div>` : emptyNote(fanOnly ? 'No fanart yet. Press Add fanart, or save pictures into the fanart folder and reload.' : 'Nothing for this character yet.')}`;
   },
 
   words() {
@@ -302,7 +312,7 @@ const VIEWS = {
   library() {
     return `${head('Your library', '', `<button class="btn" data-act="newList">${ICONS.add}<span>New playlist</span></button>`)}
     <div class="grid">${[...playlistKeys(), 'all'].map(listCard).join('')}</div>
-    <div class="page-actions"><button class="btn" data-act="add">${ICONS.add}<span>Add music</span></button><button class="btn" data-act="pictures">${ICONS.gallery}<span>Load art</span></button></div>`;
+    <div class="page-actions"><button class="btn" data-act="add">${ICONS.add}<span>Add music</span></button><button class="btn" data-act="pictures">${ICONS.gallery}<span>Load art</span></button><button class="btn quiet" data-act="effects">Effects on or off</button></div>`;
   },
   liked() { return listPage('liked', ''); },
   all() { return listPage('all', `<button class="btn" data-act="add">${ICONS.add}<span>Add music</span></button>`); },
@@ -368,6 +378,7 @@ function render() {
     <header class="side-head"><h3>Playlists</h3><button class="ctl" data-act="newList" title="New playlist">${ICONS.add}</button></header>
     ${[...playlistKeys(), 'all'].map((k) => `<a class="lib-item ${k === listHere ? 'on' : ''}" href="#${k.replace(':', '-')}">${listCover(k)}<span class="row-text"><span class="row-name">${esc(nameOf(k))}</span><span class="row-sub">${plural(songsOf(k).length, 'song')}</span></span></a>`).join('')}`;
   renderPlayback();
+  decorate();
 }
 
 function route() {
@@ -375,7 +386,7 @@ function route() {
   JB.view = VIEWS[view] ? view : 'home';
   JB.arg = rest.join('-');
   closeSheet(); closeFull(); closeBox();
-  if (JB.ready) { $('#view').innerHTML = ''; render(); $('#view').scrollTop = 0; }
+  if (JB.ready) { $('#view').innerHTML = ''; JB.fresh = true; render(); $('#view').scrollTop = 0; }
 }
 
 /* ---------- full screen picture viewer ---------- */
@@ -398,6 +409,8 @@ function closeBox() { $('#box').classList.remove('on'); }
 function boxStep(dir) { boxAt = (boxAt + dir + boxList.length) % boxList.length; paintBox(); }
 
 Object.assign(ACTIONS, {
+  dropFanart: () => openSheet('Remove the fanart you added?', () => '<button class="item danger" data-act="reallyDropFanart">Yes, remove it</button><button class="item" data-act="closeSheet">Keep it</button>'),
+  reallyDropFanart: removeFanart,
   scroll: (d) => { const el = $('#' + d.rail); el.scrollBy({ left: +d.dir * el.clientWidth * 0.85, behavior: 'smooth' }); },
   heroDot: (d) => paintHero(castById(d.id)),
   theme: (d) => { JB.star = d.id; save('jbStar', d.id); document.documentElement.style.setProperty('--theme', castById(d.id).hue); render(); toast(castById(d.id).name + ' is your theme'); },
@@ -565,4 +578,3 @@ async function init() {
   render();
 }
 
-init();
