@@ -1,11 +1,12 @@
 /* Jukebox PWA — service worker: caches the app shell + default tracks so the app
    works fully offline after the first load (or once installed). */
-const CACHE = 'jukebox-v5';
+const CACHE = 'jukebox-v6';
 const ASSETS = [
   './',
   'index.html',
   'styles.css',
   'app.js',
+  'art.js',
   'manifest.json',
   'tracks-meta.json',
   'icons/icon-192.png',
@@ -20,7 +21,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
