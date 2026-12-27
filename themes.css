@@ -36,7 +36,6 @@ body,#app,#top,#side,#player,#tabs{transition:background-color .45s,color .45s,b
 [data-look=chess] .btn.gold{color:#111}
 [data-look=chess] .page-title.banner{border-radius:0;min-height:250px;border-top:4px solid #f1ede2;border-bottom:4px solid #f1ede2}
 [data-look=chess] .page-title.banner::before{display:none}
-[data-look=chess] .banner .drift-track>img{filter:grayscale(1) contrast(1.15)}
 [data-look=chess] .banner h1{text-transform:uppercase;letter-spacing:.04em;text-shadow:3px 3px 0 #000}
 [data-look=chess] .banner .trim{left:0;right:0;bottom:0;height:22px;background:conic-gradient(#f1ede2 25%,#0b0b0b 0 50%,#f1ede2 0 75%,#0b0b0b 0) 0 0/22px 22px}
 [data-look=chess] .page-title.banner{padding-bottom:40px}
@@ -44,8 +43,6 @@ body,#app,#top,#side,#player,#tabs{transition:background-color .45s,color .45s,b
 [data-look=chess] #view>.grid>.episode:nth-child(even){translate:0 26px}
 [data-look=chess] .episode .char-in{border-radius:0;border:5px solid #f1ede2}
 [data-look=chess] .episode:nth-child(even) .char-in{border-color:#050505;outline:1px solid #f1ede2}
-[data-look=chess] .episode .char-img{filter:grayscale(1);transition:filter .4s,transform .5s}
-[data-look=chess] .episode:hover .char-img{filter:none}
 [data-look=chess] .episode strong{font:700 18px var(--display);text-transform:uppercase}
 [data-look=chess] .masonry .pic .char-in{border-radius:0;border:4px solid #f1ede2}
 [data-look=chess] .petal{background:#f1ede2;border-radius:0;opacity:.4}
