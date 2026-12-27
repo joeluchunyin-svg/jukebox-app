@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jukebox — The Golden Board</title>
-<meta name="description" content="An offline music player with character artwork, playlists, liked songs, a queue and a sleep timer.">
+<meta name="description" content="An offline music player with character pages, a gallery, transcripts, room ambience, playlists and records.">
 <meta name="theme-color" content="#06050b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
@@ -13,9 +13,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jukebox">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;display=swap" crossorigin="anonymous">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
+<div id="wall" aria-hidden="true"></div>
 <div id="app">
   <header id="top">
     <span id="brand"></span>
@@ -53,15 +54,18 @@
 </div>
 
 <div id="full" role="dialog" aria-label="Now playing"></div>
+<div id="box" role="dialog" aria-label="Picture"></div>
 <div id="backdrop"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <input id="audioInput" type="file" accept="audio/*,.opus,.ogg,.mp3,.m4a,.wav,.flac" multiple hidden>
 <input id="picInput" type="file" accept="image/*,.zip" multiple hidden>
 <input id="imgInput" type="file" accept="image/*" hidden>
+<input id="wordsInput" type="file" accept=".txt,.lrc,text/plain" hidden>
 <audio id="audio" preload="none"></audio>
 
-<script src="art.js"></script>
-<script src="app.js"></script>
+<script src="art.js?v=11"></script>
+<script src="app.js?v=11"></script>
+<script src="pages.js?v=11"></script>
 </body>
 </html>
