@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jukebox — The Golden Board</title>
-<meta name="description" content="An offline music player themed after Umineko no Naku Koro ni — Beatrice's golden butterflies, Battler at the board, truth in red and blue. Works with no internet.">
+<meta name="description" content="An offline music player with character playlists, collectable fragments, a queue and a sleep timer.">
 <meta name="theme-color" content="#08070c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
@@ -16,84 +16,39 @@
 </head>
 <body>
 <div id="app">
+  <aside id="side"></aside>
+  <main id="view"></main>
 
-  <!-- mobile top bar -->
-  <div class="topbar">
-    <div class="brand"><span class="dot" id="brandDotMobile"></span>Jukebox</div>
-    <div class="search-wrap"><span class="ic" id="searchIcoMobile"></span><input id="searchMobile" type="text" placeholder="Search the board"></div>
-    <button class="libbtn" id="openLibBtn" title="The Board"></button>
-  </div>
-
-  <div class="shell">
-    <!-- desktop sidebar / library -->
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="dot" id="brandDotDesktop"></span>Jukebox
-        <span class="net" id="netIndicator"><span class="b"></span><span id="netLabel">offline</span></span>
+  <footer id="player">
+    <div class="mini-progress"><i id="miniFill"></i></div>
+    <button class="p-track" id="pTrack" title="Open now playing">
+      <span class="p-cover" id="pCover"></span>
+      <span class="p-meta"><span class="p-name" id="pName"></span><span class="p-sub" id="pSub"></span></span>
+    </button>
+    <div class="p-center">
+      <div class="p-btns">
+        <button class="ctl desk" id="pShuffle" title="Shuffle"></button>
+        <button class="ctl desk" id="pPrev" title="Previous (P)"></button>
+        <button class="ctl big" id="pToggle" title="Play or pause (space)"></button>
+        <button class="ctl" id="pNext" title="Next (N)"></button>
+        <button class="ctl desk" id="pRepeat" title="Repeat this song"></button>
       </div>
-      <div class="tagline">— without love, it cannot be heard —</div>
-      <div class="search-wrap"><span class="ic" id="searchIcoDesktop"></span><input id="searchDesktop" type="text" placeholder="Search the board"></div>
-      <button class="shufflebtn" id="shuffleAllBtn">Let Battler choose (shuffle)</button>
-      <div class="lib-head"><span id="libCountDesktop">The Board</span>
-        <button class="addbtn" id="addBtnDesktop" title="Add a new piece"></button>
-      </div>
-      <input id="fileInputDesktop" type="file" accept="audio/*,.opus,.ogg,.mp3,.m4a,.wav,.flac" multiple class="hide">
-      <div class="track-list" id="trackListDesktop"></div>
-    </aside>
-
-    <!-- main / now playing -->
-    <main class="main">
-      <div class="main-inner" id="nowPlaying"></div>
-    </main>
-  </div>
-
-  <!-- bottom player bar -->
-  <div class="player" id="player">
-    <i class="player-seek-mobile" id="mobileSeekFill" style="position:absolute"><i id="mobileSeekBar"></i></i>
-    <div class="player-track" id="playerTrackInfo">
-      <div class="player-cover" id="playerCover"></div>
-      <div class="player-meta">
-        <div class="player-name" id="playerName">No piece chosen yet</div>
-        <div class="player-tag" id="playerTag">Choose a piece from the board</div>
-      </div>
+      <div class="p-seek"><span id="pCur">0:00</span><input id="pSeek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="pDur">0:00</span></div>
     </div>
-    <div class="player-center">
-      <div class="player-btns">
-        <button class="np-c" id="pShuffle" title="shuffle"></button>
-        <button class="np-c" id="pPrev" title="previous"></button>
-        <button class="np-c big" id="pToggle" title="play/pause"></button>
-        <button class="np-c" id="pNext" title="next"></button>
-        <button class="np-c" id="pRepeat" title="repeat"></button>
-      </div>
-      <div class="player-seek">
-        <span id="pCur">0:00</span>
-        <input id="pSeek" type="range" min="0" max="1000" value="0">
-        <span id="pDur">0:00</span>
-      </div>
-    </div>
-    <div class="player-right">
-      <button class="installbtn hide" id="installBtn">Install app</button>
-      <span id="volIco"></span>
-      <input id="pVol" type="range" min="0" max="100" value="100">
-    </div>
-  </div>
+    <div class="p-right"><span id="volIco"></span><input id="pVol" type="range" min="0" max="100" aria-label="Volume"></div>
+  </footer>
+
+  <nav id="tabs"></nav>
 </div>
 
-<!-- mobile library sheet -->
-<div class="sheet-backdrop" id="sheetBackdrop"></div>
-<div class="mobile-sheet" id="mobileSheet">
-  <div class="sheet-grip"></div>
-  <div class="sheet-head">
-    <h3 id="libCountMobile">The Board</h3>
-    <button class="addbtn" id="addBtnMobile" title="Add a new piece"></button>
-    <button class="sheet-close" id="closeSheetBtn"></button>
-  </div>
-  <input id="fileInputMobile" type="file" accept="audio/*,.opus,.ogg,.mp3,.m4a,.wav,.flac" multiple class="hide">
-  <div class="track-list" id="trackListMobile" style="padding:0 10px 16px"></div>
-</div>
-
+<div id="backdrop"></div>
+<div id="sheet" role="dialog" aria-modal="true"></div>
+<div id="toast" role="status"></div>
+<input id="audioInput" type="file" accept="audio/*,.opus,.ogg,.mp3,.m4a,.wav,.flac" multiple hidden>
+<input id="imgInput" type="file" accept="image/*" hidden>
 <audio id="audio" preload="none"></audio>
 
+<script src="art.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
