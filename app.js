@@ -39,7 +39,7 @@ const SEATS = [
   { id: 'sayo', name: 'Sayo', hue: 145 },
   { id: 'family', name: 'The Ushiromiya Family', hue: 214 },
 ];
-const SCENES = ['Rose Garden', 'Grey Sea', 'The Last Game', 'Endless Library', 'The Night Hall', 'Rain Window', 'Golden Road', 'Crystal Sea'];
+const SCENE_COUNT = 8;
 const seatById = (id) => SEATS.find((s) => s.id === id);
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
@@ -49,9 +49,9 @@ const settings = load('jbSettings', {});
 const JB = {
   tracks: [], current: null, context: null, contextSeat: null, queue: [],
   shuffle: !!settings.shuffle, repeat: !!settings.repeat, vol: settings.vol ?? 1,
-  lists: load('jbLists', {}), fragments: load('jbFragments', []), portraits: {},
+  lists: load('jbLists', {}), portraits: {},
   view: 'home', seat: null, search: '', sleepAt: 0, sleepMin: 0,
-  heard: 0, lastTime: 0, gathered: false, failures: 0,
+  failures: 0,
 };
 
 const audio = $('#audio');
@@ -87,14 +87,17 @@ function toast(msg) {
 function seatArt(seat) {
   return `<span class="art" style="--h:${seat.hue}"><img src="${JB.portraits[seat.id] || `art/emblem-${seat.id}.jpg`}" alt=""></span>`;
 }
-/* the picture shown for a song: the emblem (or your picture) of a playlist it is in, else the record crest */
+/* every song gets one of the painted scenes, always the same one */
+const sceneFor = (id) => `art/scene-${([...String(id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % SCENE_COUNT) + 1}.jpg`;
+/* the playlist a song is being played from, or the first one it belongs to */
 function seatOfTrack(id) {
   if (JB.contextSeat && listOf(JB.contextSeat).includes(id)) return seatById(JB.contextSeat);
   return SEATS.find((s) => listOf(s.id).includes(id)) || null;
 }
 function trackArt(id) {
-  const s = id && seatOfTrack(id);
-  return s ? seatArt(s) : `<span class="art crest">${coverSvg()}</span>`;
+  if (!id) return seatArt(SEATS[0]);
+  const s = seatOfTrack(id);
+  return s ? seatArt(s) : `<span class="art"><img src="${sceneFor(id)}" alt=""></span>`;
 }
 function rowHTML(t, context) {
   const on = t.id === JB.current;
@@ -112,19 +115,24 @@ const emptyNote = (text) => `<p class="empty">${text}</p>`;
 /* ---------- views ---------- */
 const VIEWS = {
   home() {
-    const recent = JB.fragments.slice(-4).reverse();
+    const n = JB.tracks.length;
     return `
     <section class="hero">
-      <img class="hero-art" src="art/beatrice.jpg" alt="Beatrice, the Golden Witch">
       <div class="hero-text">
         <p class="eyebrow">without love, it cannot be heard</p>
-        <h1>The Golden Board</h1>
-        <p class="hero-sub">${JB.tracks.length} songs, ${JB.fragments.length} fragments gathered.</p>
+        <h1>The Golden<br>Board</h1>
+        <p class="hero-sub">${n} ${n === 1 ? 'song waits' : 'songs wait'} on the board.</p>
         <div class="actions">
           <button class="btn gold" data-act="battler">${battlerSvg()}<span>Let Battler choose</span></button>
           <button class="btn" data-act="add">${ICONS.add}<span>Add music</span></button>
           <button class="btn install" data-act="install" ${installEvent ? '' : 'hidden'}>${ICONS.install}<span>Install app</span></button>
         </div>
+      </div>
+      <div class="hero-figure">
+        <span class="shard s1"><i style="background-image:url(art/scene-1.jpg)"></i></span>
+        <span class="shard s2"><i style="background-image:url(art/scene-3.jpg)"></i></span>
+        <img class="hero-art" src="art/beatrice.jpg" alt="Beatrice, the Golden Witch">
+        <span class="shard s3"><i style="background-image:url(art/scene-8.jpg)"></i></span>
       </div>
     </section>
     <h2>The table</h2>
@@ -134,9 +142,7 @@ const VIEWS = {
         <span class="card-name">${s.name}</span>
         <span class="card-sub">${listOf(s.id).length} songs</span>
       </button>`).join('')}
-    </div>
-    <h2>Latest fragments</h2>
-    ${recent.length ? `<div class="shards small">${recent.map(shardHTML).join('')}</div>` : emptyNote('Listen to a song for half a minute and a fragment of it appears here.')}`;
+    </div>`;
   },
 
   library() {
@@ -167,22 +173,16 @@ const VIEWS = {
     ${ids.length ? `<ul class="rows">${ids.map((id) => rowHTML(byId(id), s.id)).join('')}</ul>` : emptyNote('No songs yet. Use “Choose songs” to fill this playlist.')}`;
   },
 
-  fragments() {
-    const all = JB.fragments.slice().reverse();
-    return `
-    <header class="page-head"><h1>Fragments</h1>${all.length ? '<button class="btn quiet" data-act="clearFragments">Clear all</button>' : ''}</header>
-    <p class="hero-sub">Each shard holds a scene from a moment you listened. Tap one to open it.</p>
-    ${sceneStrip()}
-    ${all.length ? `<div class="shards">${all.map(shardHTML).join('')}</div>` : emptyNote('No fragments yet. Listen to a song for half a minute to gather the first one.')}`;
-  },
-
   now() {
     const t = byId(JB.current);
     if (!t) return `<div class="now">${trackArt(null)}<h1>Nothing playing</h1><p class="hero-sub">Pick a song, or let Battler choose.</p><button class="btn gold" data-act="battler">${battlerSvg()}<span>Let Battler choose</span></button></div>`;
     const upcoming = upNext();
     return `
     <div class="now">
-      <div class="now-art ${audio.paused ? '' : 'live'}">${trackArt(t.id)}</div>
+      <div class="now-art ${audio.paused ? '' : 'live'}">
+        <span class="crystal"><i style="background-image:url('${JB.portraits[(seatOfTrack(t.id) || {}).id] || sceneFor(t.id)}')"></i></span>
+        ${seatOfTrack(t.id) ? `<span class="now-medal">${seatArt(seatOfTrack(t.id))}</span>` : ''}
+      </div>
       <h1 class="now-title">${esc(t.name)}</h1>
       <p class="truth-blue">${subOf(t)}</p>
       <div class="p-seek wide"><span id="nCur">${fmtT(audio.currentTime)}</span><input id="nSeek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="nDur">${fmtT(audio.duration)}</span></div>
@@ -203,38 +203,33 @@ const VIEWS = {
   },
 };
 
-const sceneOf = (f) => (Number.isInteger(f.scene) ? f.scene : f.at % SCENES.length);
-const dayOf = (at) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-
-function shardHTML(f) {
-  const n = f.at % 1000;
-  return `<button class="shard" data-act="shard" data-at="${f.at}" style="--r:${(n % 9) - 4}deg;--d:${-(n % 50) / 10}s">
-    <span class="shard-glass"><img src="art/scene-${sceneOf(f) + 1}.jpg" alt="${SCENES[sceneOf(f)]}"></span>
-    <span class="shard-name">${esc(f.name)}</span><span class="shard-when">${dayOf(f.at)}</span>
-  </button>`;
-}
-function sceneStrip() {
-  const found = new Set(JB.fragments.map(sceneOf));
-  return `<p class="hero-sub">${found.size} of ${SCENES.length} scenes found</p>
-    <div class="scenes">${SCENES.map((name, i) => found.has(i)
-      ? `<button class="scene" data-act="scene" data-i="${i}" title="${name}"><img src="art/scene-${i + 1}.jpg" alt="${name}"></button>`
-      : '<span class="scene locked" title="Not found yet">?</span>').join('')}</div>`;
-}
-function openFragment(f) {
-  const seat = f.seat && seatById(f.seat);
-  openSheet(SCENES[sceneOf(f)], () => `
-    <img class="scene-big" src="art/scene-${sceneOf(f) + 1}.jpg" alt="">
-    <p class="scene-song">${esc(f.name)}</p>
-    <p class="scene-info">Heard on ${dayOf(f.at)}${seat ? ' · ' + seat.name : ''}</p>
-    <button class="btn gold scene-play" data-act="replay" data-id="${f.id}">${ICONS.play}<span>Play again</span></button>`);
-}
 function libraryRows() {
   const q = JB.search.toLowerCase();
   const list = JB.tracks.filter((t) => t.name.toLowerCase().includes(q));
   return list.length ? list.map((t) => rowHTML(t, '')).join('') : emptyNote(q ? 'No song matches that.' : 'Your library is empty.');
 }
 
+/* the backdrop changes with where you are and what is playing */
+function setBackdrop() {
+  const src = JB.view === 'now' && JB.current ? sceneFor(JB.current)
+    : JB.view === 'library' ? 'art/scene-4.jpg'
+    : JB.view === 'seat' ? `art/scene-${(SEATS.findIndex((s) => s.id === JB.seat) % SCENE_COUNT) + 1}.jpg`
+    : 'art/scene-1.jpg';
+  $('#bg').style.backgroundImage = `url(${src})`;
+}
+
+/* floating fragments around the edges: decoration only */
+function decorate() {
+  const spots = [
+    [93, 8, 84, 14, 16], [86, 46, 46, -18, 8], [96, 68, 104, -9, 2], [80, 2, 34, 24, 7],
+    [20, 84, 62, -22, 6], [74, 80, 40, 12, 4], [-2, 62, 76, 11, 3], [55, 4, 24, -30, 5],
+  ];
+  $('#decor').innerHTML = spots.map(([x, y, w, r, scene], i) =>
+    `<span class="shard" style="left:${x}%;top:${y}%;--w:${w}px;--r:${r}deg;--t:${9 + (i % 4) * 3}s;--d:${-i * 1.7}s"><i style="background-image:url(art/scene-${(scene % SCENE_COUNT) + 1}.jpg)"></i></span>`).join('');
+}
+
 function render() {
+  setBackdrop();
   const view = $('#view');
   view.innerHTML = VIEWS[JB.view]();
   const s = $('#search');
@@ -246,7 +241,7 @@ function render() {
 }
 
 function renderNav() {
-  const items = [['home', 'Home', 'home'], ['library', 'Library', 'library'], ['fragments', 'Fragments', 'shard'], ['now', 'Playing', 'disc']];
+  const items = [['home', 'Home', 'home'], ['library', 'Library', 'library'], ['now', 'Playing', 'disc']];
   const nav = items.map(([v, label, icon]) => `<a class="nav ${JB.view === v ? 'on' : ''}" href="#${v}">${ICONS[icon]}<span>${label}</span></a>`).join('');
   $('#tabs').innerHTML = nav;
   $('#side').innerHTML = `
@@ -282,7 +277,6 @@ function play(id, seat) {
   if (!t) return;
   if (seat !== undefined) { JB.contextSeat = seat || null; JB.context = seat ? listOf(seat) : null; }
   JB.current = id;
-  JB.heard = 0; JB.lastTime = 0; JB.gathered = false;
   audio.src = t.url;
   fixDuration(audio);
   audio.play().catch(() => {});
@@ -337,10 +331,6 @@ function refresh() {
 
 function onTime() {
   const c = audio.currentTime, d = audio.duration;
-  const delta = c - JB.lastTime;
-  if (delta > 0 && delta < 1.5) JB.heard += delta;
-  JB.lastTime = c;
-  if (!JB.gathered && JB.current && isFinite(d) && JB.heard >= Math.min(30, d * 0.8)) gather();
   if (JB.sleepMin && Date.now() >= JB.sleepAt) { JB.sleepMin = 0; audio.pause(); toast('Sleep timer: paused'); }
 
   const pos = isFinite(d) && d ? (c / d) * 1000 : 0;
@@ -350,20 +340,6 @@ function onTime() {
     $(cur).textContent = fmtT(c); $(dur).textContent = fmtT(d);
   });
   $('#miniFill').style.width = pos / 10 + '%';
-}
-
-function gather() {
-  const t = byId(JB.current);
-  if (!t) return;
-  JB.gathered = true;
-  const seat = JB.contextSeat || (SEATS.find((s) => listOf(s.id).includes(t.id)) || {}).id || null;
-  const counts = SCENES.map((_, i) => JB.fragments.filter((f) => sceneOf(f) === i).length);
-  const rare = counts.map((c, i) => (c === Math.min(...counts) ? i : -1)).filter((i) => i >= 0);
-  const scene = rare[Math.floor(Math.random() * rare.length)];
-  JB.fragments.push({ id: t.id, name: t.name, seat, scene, at: Date.now() });
-  JB.fragments = JB.fragments.slice(-120);
-  save('jbFragments', JB.fragments);
-  toast('Fragment gathered: ' + SCENES[scene]);
 }
 
 function setMediaInfo(t) {
@@ -476,11 +452,6 @@ const ACTIONS = {
   pick: () => songPicker(JB.seat),
   portrait: () => { pendingSeat = JB.seat; $('#imgInput').click(); },
   unportrait: () => removePortrait(JB.seat),
-  shard: (d) => { const f = JB.fragments.find((x) => x.at === +d.at); if (f) openFragment(f); },
-  scene: (d) => { const f = JB.fragments.filter((x) => sceneOf(x) === +d.i).pop(); if (f) openFragment(f); },
-  replay: (d) => { closeSheet(); if (byId(d.id)) play(d.id, ''); else toast('That song is no longer in your library'); },
-  clearFragments: () => openSheet('Clear all fragments?', () => '<button class="item danger" data-act="reallyClear">Yes, clear them</button><button class="item" data-act="closeSheet">Keep them</button>'),
-  reallyClear: () => { JB.fragments = []; save('jbFragments', []); closeSheet(); render(); },
   sleep: () => {
     const steps = [0, 15, 30, 60];
     JB.sleepMin = steps[(steps.indexOf(JB.sleepMin) + 1) % steps.length];
@@ -521,13 +492,14 @@ async function init() {
   $('#audioInput').onchange = (e) => { importAudio(e.target.files); e.target.value = ''; };
   $('#imgInput').onchange = (e) => { const f = e.target.files[0]; if (f && pendingSeat) setPortrait(pendingSeat, f); e.target.value = ''; };
 
+  decorate();
   audio.volume = JB.vol;
   audio.addEventListener('timeupdate', onTime);
   audio.addEventListener('play', refresh);
   audio.addEventListener('pause', refresh);
   audio.addEventListener('playing', () => { JB.failures = 0; });
   audio.addEventListener('ended', () => {
-    if (JB.repeat) { JB.heard = 0; JB.gathered = false; audio.currentTime = 0; audio.play().catch(() => {}); }
+    if (JB.repeat) { audio.currentTime = 0; audio.play().catch(() => {}); }
     else next();
   });
   audio.addEventListener('error', () => {
