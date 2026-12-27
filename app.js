@@ -150,11 +150,29 @@ async function loadArt() {
       const m = rows.find((r) => r.id === 'cast.json');
       if (m) {
         const urls = {};
-        rows.forEach((r) => { if (r.blob) urls[r.id] = URL.createObjectURL(r.blob); });
+        rows.forEach((r) => { if (r.blob && !r.id.startsWith('fan:')) urls[r.id] = URL.createObjectURL(r.blob); });
         useManifest(m.json, (f) => urls[f]);
       }
     }
+    await loadFanart();
     (await dbAll('portraits')).forEach((r) => { ART.mine[r.id] = URL.createObjectURL(r.blob); });
+  } catch (e) {}
+}
+
+/* pictures you collected yourself: the fanart folder next to the app, plus any added inside it */
+const whoIn = (name) => CAST.filter((c) => name.toLowerCase().includes(c.id)).map((c) => c.id);
+const fanEntry = (name, url) => ({ f: 'fan:' + name, url, who: whoIn(name), ep: 0, wide: false, fan: true });
+function addFanart(entry) {
+  ART.images = ART.images.filter((i) => i.f !== entry.f).concat(entry);
+}
+async function loadFanart() {
+  try {
+    const res = await fetch('fanart/', { cache: 'no-store' });
+    if (res.ok) [...(await res.text()).matchAll(/href="([^"?#/]+\.(?:jpe?g|png|webp|gif))"/gi)]
+      .forEach((m) => addFanart(fanEntry(decodeURIComponent(m[1]), 'fanart/' + m[1])));
+  } catch (e) {}
+  try {
+    (await dbAll('art')).filter((r) => r.id.startsWith('fan:')).forEach((r) => addFanart(fanEntry(r.id.slice(4), URL.createObjectURL(r.blob))));
   } catch (e) {}
 }
 
@@ -325,7 +343,8 @@ async function setPortrait(cast, file) {
   if (ART.mine[cast]) URL.revokeObjectURL(ART.mine[cast]);
   ART.mine[cast] = URL.createObjectURL(blob);
 }
-/* an art pack is a zip with cast.json; other pictures are matched to characters by file name */
+/* an art pack is a zip with cast.json. A file called exactly like a character becomes that
+   character's portrait; every other picture joins the gallery as fanart. */
 async function importPictures(files) {
   let done = 0;
   for (const file of files) {
@@ -335,22 +354,38 @@ async function importPictures(files) {
     if (manifest) {
       try {
         const json = JSON.parse(await manifest.text());
-        await dbWrite('art', (s) => { s.clear(); s.put({ id: 'cast.json', json }); list.forEach((f) => { if (f !== manifest) s.put({ id: f.name, blob: f }); }); });
+        const old = (await dbAll('art')).map((r) => r.id).filter((id) => !id.startsWith('fan:'));
+        await dbWrite('art', (s) => { old.forEach((id) => s.delete(id)); s.put({ id: 'cast.json', json }); list.forEach((f) => { if (f !== manifest) s.put({ id: f.name, blob: f }); }); });
         const urls = {};
         list.forEach((f) => { urls[f.name] = URL.createObjectURL(f); });
+        const mine = ART.images.filter((i) => i.fan);
         useManifest(json, (f) => urls[f]);
+        mine.forEach(addFanart);
         done += list.length - 1;
       } catch (e) { toast('That art pack could not be read'); }
       continue;
     }
     for (const f of list) {
       const stem = f.name.toLowerCase().replace(/\.[^.]+$/, '');
-      const c = CAST.find((x) => stem.includes(x.id));
-      if (!c) continue;
-      try { await setPortrait(c.id, f); done++; } catch (e) {}
+      try {
+        if (castById(stem)) await setPortrait(stem, f);
+        else {
+          const blob = await shrink(f);
+          await dbWrite('art', (s) => s.put({ id: 'fan:' + f.name, blob }));
+          addFanart(fanEntry(f.name, URL.createObjectURL(blob)));
+        }
+        done++;
+      } catch (e) {}
     }
   }
-  toast(done ? `Added ${plural(done, 'picture')}` : 'Name the pictures after the characters, like beatrice.jpg');
+  toast(done ? `Added ${plural(done, 'picture')}` : 'No pictures could be read');
+  render();
+}
+async function removeFanart() {
+  const ids = (await dbAll('art')).map((r) => r.id).filter((id) => id.startsWith('fan:'));
+  await dbWrite('art', (s) => ids.forEach((id) => s.delete(id)));
+  ART.images = ART.images.filter((i) => !ids.includes(i.f));
+  closeSheet();
   render();
 }
 function takeFiles(files) {
