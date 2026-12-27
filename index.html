@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jukebox — The Golden Board</title>
-<meta name="description" content="An offline music player with character pages, playlists, liked songs, a queue and a sleep timer.">
+<meta name="description" content="An offline music player with character artwork, playlists, liked songs, a queue and a sleep timer.">
 <meta name="theme-color" content="#06050b">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
@@ -19,18 +19,12 @@
 <div id="app">
   <header id="top">
     <span id="brand"></span>
-    <div class="top-mid">
-      <button id="homeBtn" title="Home"></button>
-      <label class="search"><span id="searchIco"></span><input id="topSearch" type="search" placeholder="Search your music" autocomplete="off"></label>
-    </div>
+    <label class="search"><span id="searchIco"></span><input id="topSearch" type="search" placeholder="Search your music" autocomplete="off"></label>
     <div class="top-end"><button class="btn" id="installBtn" data-act="install" hidden></button></div>
   </header>
 
   <aside id="side"></aside>
-  <div id="center">
-    <div id="decor" aria-hidden="true"></div>
-    <main id="view"></main>
-  </div>
+  <main id="view"></main>
   <aside id="now"></aside>
 
   <footer id="player">
@@ -63,7 +57,7 @@
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <input id="audioInput" type="file" accept="audio/*,.opus,.ogg,.mp3,.m4a,.wav,.flac" multiple hidden>
-<input id="picInput" type="file" accept="image/*" multiple hidden>
+<input id="picInput" type="file" accept="image/*,.zip" multiple hidden>
 <input id="imgInput" type="file" accept="image/*" hidden>
 <audio id="audio" preload="none"></audio>
 
