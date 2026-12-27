@@ -1,6 +1,6 @@
 /* Jukebox PWA — service worker: caches the app shell + default tracks so the app
    works fully offline after the first load (or once installed). */
-const CACHE = 'jukebox-v13';
+const CACHE = 'jukebox-v14';
 const FONTS = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap';
 /* the private art folder only exists in the copy on your own computer */
 async function cacheCast(cache) {
@@ -21,13 +21,13 @@ async function cacheFonts(cache) {
 const ASSETS = [
   './',
   'index.html',
-  'styles.css?v=13',
-  'app.js?v=13',
-  'pages.js?v=13',
-  'fx.js?v=13',
-  'fx.css?v=13',
-  'themes.css?v=13',
-  'art.js?v=13',
+  'styles.css?v=14',
+  'app.js?v=14',
+  'pages.js?v=14',
+  'fx.js?v=14',
+  'fx.css?v=14',
+  'themes.css?v=14',
+  'art.js?v=14',
   'manifest.json',
   'tracks-meta.json',
   'icons/icon-192.png',
