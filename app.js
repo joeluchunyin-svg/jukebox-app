@@ -381,6 +381,22 @@ async function importPictures(files) {
   toast(done ? `Added ${plural(done, 'picture')}` : 'No pictures could be read');
   render();
 }
+/* pasted pictures all arrive with the same name, so give each its own, tagged with the page you are on */
+function addPasted(blobs) {
+  const who = (JB.view === 'who' || JB.view === 'gallery') && castById(JB.arg) ? JB.arg : '';
+  const at = Date.now();
+  importPictures(blobs.map((b, i) => new File([b], `pasted ${who} ${at}-${i}.${(b.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: b.type })));
+}
+async function pastePicture() {
+  const found = [];
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find((t) => t.startsWith('image/'));
+      if (type) found.push(await item.getType(type));
+    }
+  } catch (e) { return toast('Could not read the clipboard. Press Ctrl+V, or use Add fanart'); }
+  if (found.length) addPasted(found); else toast('Copy a picture first, then press Paste picture');
+}
 async function removeFanart() {
   const ids = (await dbAll('art')).map((r) => r.id).filter((id) => id.startsWith('fan:'));
   await dbWrite('art', (s) => ids.forEach((id) => s.delete(id)));
