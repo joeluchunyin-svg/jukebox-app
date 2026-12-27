@@ -1,5 +1,5 @@
-/* Jukebox: offline music player. Characters are the artwork: a banner, a cast row and song covers.
-   Songs and pictures you add are kept in IndexedDB on this device only. */
+/* Jukebox core: state, artwork, storage, playback and menus. The pages live in pages.js.
+   Songs, pictures and transcripts you add stay on this device. */
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -7,64 +7,70 @@ const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const svg = (body, fill) => `<svg viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="${fill ? 'none' : 'currentColor'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const ICONS = {
   home: svg('<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>'),
+  explore: svg('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'),
   library: svg('<path d="M5 4v16M10 4v16M15 5l5 14"/>'),
   search: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M20.5 20.5 15.3 15.3"/>'),
-  play: svg('<path d="M7 4.5v15l13-7.5z"/>', true),
-  pause: svg('<rect x="6" y="4.5" width="4.2" height="15" rx="1"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1"/>', true),
-  prev: svg('<path d="M19 5.3v13.4L8.3 12z"/><rect x="4.6" y="5.3" width="2.2" height="13.4" rx="1"/>', true),
-  next: svg('<path d="M5 5.3v13.4L15.7 12z"/><rect x="17.2" y="5.3" width="2.2" height="13.4" rx="1"/>', true),
+  cast: svg('<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.6-4 3-6 6-6s5.400 2 6 6M16 5a3.500 3.500 0 010 6.500M17.500 14.500c2 .8 3.200 2.600 3.500 5.500"/>'),
+  book: svg('<path d="M4 5c3-1.500 5.500-1 8 1 2.500-2 5-2.500 8-1v14c-3-1.500-5.500-1-8 1-2.500-2-5-2.500-8-1zM12 6v14"/>'),
+  gallery: svg('<rect x="3.500" y="4.500" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.600"/><path d="m4 18 5-5 4 4 3-3 4 4"/>'),
+  words: svg('<path d="M4 6h16M4 10.500h11M4 15h16M4 19.500h9"/>'),
+  cup: svg('<path d="M5 10h12v4a5 5 0 01-5 5h-2a5 5 0 01-5-5zM17 11h1.500a2.500 2.500 0 010 5H16M9 3v3M13 3v3"/>'),
+  chart: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  play: svg('<path d="M7 4.500v15l13-7.500z"/>', true),
+  pause: svg('<rect x="6" y="4.500" width="4.200" height="15" rx="1"/><rect x="13.800" y="4.500" width="4.200" height="15" rx="1"/>', true),
+  prev: svg('<path d="M19 5.300v13.400L8.300 12z"/><rect x="4.600" y="5.300" width="2.200" height="13.400" rx="1"/>', true),
+  next: svg('<path d="M5 5.300v13.400L15.700 12z"/><rect x="17.200" y="5.300" width="2.200" height="13.400" rx="1"/>', true),
   shuffle: svg('<path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M18 4l3 3-3 3M18 14l3 3-3 3"/>'),
-  repeat: svg('<path d="M4.5 8H16a4 4 0 014 4v1M15 4.3 20 8l-5 3.7M19.5 16H8a4 4 0 01-4-4v-1M9 19.7 4 16l5-3.7"/>'),
-  heart: svg('<path d="M12 20s-8-4.9-8-10.8A4.4 4.4 0 0112 6.6a4.4 4.4 0 018 2.6C20 15.1 12 20 12 20z"/>'),
-  heartFull: svg('<path d="M12 20s-8-4.9-8-10.8A4.4 4.4 0 0112 6.6a4.4 4.4 0 018 2.6C20 15.1 12 20 12 20z"/>', true),
-  queue: svg('<path d="M4 6h16M4 11h16M4 16h9M17 14v7l5-3.5z"/>'),
-  speaker: svg('<path d="M4 9v6h4l5 4V5L8 9zM16.3 9a4 4 0 010 6M18.8 6.5a7.5 7.5 0 010 11"/>'),
+  repeat: svg('<path d="M4.500 8H16a4 4 0 014 4v1M15 4.300 20 8l-5 3.700M19.500 16H8a4 4 0 01-4-4v-1M9 19.700 4 16l5-3.700"/>'),
+  heart: svg('<path d="M12 20s-8-4.900-8-10.800A4.400 4.400 0 0112 6.600a4.400 4.400 0 018 2.600C20 15.100 12 20 12 20z"/>'),
+  heartFull: svg('<path d="M12 20s-8-4.900-8-10.800A4.400 4.400 0 0112 6.600a4.400 4.400 0 018 2.600C20 15.100 12 20 12 20z"/>', true),
+  queue: svg('<path d="M4 6h16M4 11h16M4 16h9M17 14v7l5-3.500z"/>'),
+  speaker: svg('<path d="M4 9v6h4l5 4V5L8 9zM16.300 9a4 4 0 010 6M18.800 6.500a7.500 7.500 0 010 11"/>'),
   add: svg('<path d="M12 5v14M5 12h14"/>'),
-  close: svg('<path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/>'),
+  close: svg('<path d="M5.500 5.500l13 13M18.500 5.500l-13 13"/>'),
+  left: svg('<path d="m15 5-7 7 7 7"/>'),
+  right: svg('<path d="m9 5 7 7-7 7"/>'),
   down: svg('<path d="m5 9 7 7 7-7"/>'),
-  dots: svg('<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>', true),
-  moon: svg('<path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/>'),
-  image: svg('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/>'),
-  install: svg('<path d="M12 3v12.5M7 11l5 5 5-5M5 19.5h14"/>'),
+  dots: svg('<circle cx="5" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="19" cy="12" r="1.700"/>', true),
+  moon: svg('<path d="M20 14.500A8.500 8.500 0 019.500 4a8.500 8.500 0 1010.500 10.500z"/>'),
+  install: svg('<path d="M12 3v12.500M7 11l5 5 5-5M5 19.500h14"/>'),
 };
 
 const CAST = [
-  { id: 'beatrice', name: 'Beatrice', hue: 42 },
-  { id: 'battler', name: 'Battler', hue: 6 },
-  { id: 'bernkastel', name: 'Bernkastel', hue: 262 },
-  { id: 'lambdadelta', name: 'Lambdadelta', hue: 326 },
-  { id: 'featherine', name: 'Featherine', hue: 285 },
-  { id: 'ange', name: 'Ange', hue: 18 },
-  { id: 'sayo', name: 'Sayo', hue: 145 },
-  { id: 'family', name: 'The Ushiromiya Family', hue: 200 },
+  { id: 'beatrice', name: 'Beatrice', hue: 42, title: 'The Golden Witch' },
+  { id: 'battler', name: 'Battler', hue: 6, title: 'The challenger' },
+  { id: 'bernkastel', name: 'Bernkastel', hue: 262, title: 'Witch of Miracles' },
+  { id: 'lambdadelta', name: 'Lambdadelta', hue: 326, title: 'Witch of Certainty' },
+  { id: 'featherine', name: 'Featherine', hue: 285, title: 'Witch of Theatergoing' },
+  { id: 'ange', name: 'Ange', hue: 18, title: "Battler's little sister" },
+  { id: 'sayo', name: 'Sayo', hue: 145, title: 'A quiet heart' },
+  { id: 'family', name: 'The Ushiromiya Family', hue: 200, title: 'The household of Rokkenjima' },
 ];
+const EPISODES = ['Legend', 'Turn', 'Banquet', 'Alliance', 'End', 'Dawn', 'Requiem', 'Twilight'].map((w, i) => ({ n: i + 1, name: `${w} of the Golden Witch`, short: w }));
 const SCENE_COUNT = 8;
 const castById = (id) => CAST.find((c) => c.id === id);
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-
-/* songs that were put on a character earlier keep that character as their cover */
-function oldChoices() {
-  const out = {};
-  Object.entries(load('jbLists', {})).forEach(([cast, ids]) => ids.forEach((id) => { out[id] = cast; }));
-  return out;
-}
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('This device is out of storage space'); } };
 
 const settings = load('jbSettings', {});
 const JB = {
   tracks: [], current: null, context: '', queue: [],
   shuffle: !!settings.shuffle, repeat: !!settings.repeat, vol: settings.vol ?? 1,
   liked: load('jbLiked', []), playlists: load('jbPlaylists', []), recent: load('jbRecent', []),
-  covers: load('jbCovers', null) || oldChoices(), star: load('jbStar', 'beatrice'),
-  portraits: {}, view: 'home', arg: '', search: '', sleepAt: 0, sleepMin: 0, failures: 0, ready: false,
+  covers: load('jbCovers', {}), star: load('jbStar', 'beatrice'), wall: load('jbWall', ''),
+  words: load('jbWords', {}), stats: load('jbStats', {}), mix: load('jbMix', {}),
+  view: 'home', arg: '', search: '', sleepAt: 0, sleepMin: 0, failures: 0, ready: false, lastTime: 0, unsaved: 0,
 };
+
+/* all artwork: pack pictures (from the local copy or an imported zip) and your own portrait choices */
+const ART = { portraits: {}, images: [], episodes: {}, mine: {} };
 
 const audio = $('#audio');
 const byId = (id) => JB.tracks.find((t) => t.id === id);
 const known = (ids) => (ids || []).filter((id) => byId(id));
 const fmtT = (s) => { s = isFinite(s) && s > 0 ? Math.floor(s) : 0; return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const saveSettings = () => save('jbSettings', { shuffle: JB.shuffle, repeat: JB.repeat, vol: JB.vol });
 
@@ -80,277 +86,105 @@ function nameOf(key) {
   return 'All songs';
 }
 
-/* ---------- artwork: your character pictures, with painted scenes until you add them ---------- */
+/* ---------- artwork ---------- */
 const sceneFor = (id) => `art/scene-${([...String(id)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % SCENE_COUNT) + 1}.jpg`;
-const withPictures = () => CAST.filter((c) => JB.portraits[c.id]);
-function castOf(id) {
-  if (JB.portraits[JB.covers[id]]) return castById(JB.covers[id]);
+const portraitOf = (id) => ART.mine[id] || ART.portraits[id] || '';
+const withPictures = () => CAST.filter((c) => portraitOf(c.id));
+const imageByFile = (f) => ART.images.find((i) => i.f === f);
+/* every picture in the app, optionally only one character or episode; scenes until there is a pack */
+function pictures(filter = {}) {
+  if (!ART.images.length) return filter.who || filter.ep ? [] : Array.from({ length: SCENE_COUNT }, (_, i) => ({ f: `scene-${i + 1}`, url: `art/scene-${i + 1}.jpg`, who: [], wide: false }));
+  return ART.images.filter((i) => (!filter.who || i.who.includes(filter.who)) && (!filter.ep || i.ep === filter.ep));
+}
+function coverChoice(id) {
+  const c = JB.covers[id];
+  if (!c) return null;
+  if (castById(c) && portraitOf(c)) return { url: portraitOf(c), cast: castById(c) };
+  const img = imageByFile(c);
+  return img ? { url: img.url, cast: castById(img.who[0]) } : null;
+}
+function coverInfo(id) {
+  const chosen = coverChoice(id);
+  if (chosen) return chosen;
   const list = withPictures();
-  return list.length ? list[Math.max(0, JB.tracks.findIndex((t) => t.id === id)) % list.length] : null;
+  if (!list.length) return { url: sceneFor(id), cast: null };
+  const c = list[Math.max(0, JB.tracks.findIndex((t) => t.id === id)) % list.length];
+  return { url: portraitOf(c.id), cast: c };
 }
-function artSrc(id) {
-  if (!id) return 'icons/icon-512.png';
-  const c = castOf(id);
-  return c ? JB.portraits[c.id] : sceneFor(id);
-}
-const cover = (id) => `<img class="cover" src="${artSrc(id)}" alt="">`;
-const subOf = (t) => castOf(t.id)?.name || (t.def ? 'Golden Board' : 'Your music');
-function listCover(key) {
-  if (key === 'liked') return `<span class="cover liked">${ICONS.heartFull}</span>`;
-  const first = songsOf(key)[0];
-  return first ? cover(first) : `<span class="cover blank">${ICONS.library}</span>`;
-}
+const artSrc = (id) => (id ? coverInfo(id).url : 'icons/icon-512.png');
+const cover = (id) => `<img class="cover" src="${artSrc(id)}" alt="" loading="lazy">`;
+const subOf = (t) => coverInfo(t.id).cast?.name || (t.def ? 'Golden Board' : 'Your music');
 
 /* ---------- storage ---------- */
 let dbPromise;
 function db() {
   if (!dbPromise) dbPromise = new Promise((res, rej) => {
-    const r = indexedDB.open('jukeboxPWA', 2);
+    const r = indexedDB.open('jukeboxPWA', 3);
     r.onupgradeneeded = () => {
-      ['tracks', 'portraits'].forEach((n) => { if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, { keyPath: 'id' }); });
+      ['tracks', 'portraits', 'art'].forEach((n) => { if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, { keyPath: 'id' }); });
     };
     r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); res(r.result); };
     r.onerror = () => rej(r.error);
+    r.onblocked = () => toast('Close your other Jukebox windows to finish updating');
   });
   return dbPromise;
 }
 const dbAll = async (store) => { const d = await db(); return new Promise((res) => { const q = d.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); }); };
-const dbWrite = async (store, fn) => { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction(store, 'readwrite'); fn(tx.objectStore(store)); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); };
+const dbWrite = async (store, fn) => { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction(store, 'readwrite'); fn(tx.objectStore(store)); tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); };
 
-/* ---------- building blocks ---------- */
+function useManifest(m, urlFor) {
+  ART.portraits = {};
+  Object.entries(m.portraits || {}).forEach(([k, f]) => { const u = urlFor(f); if (u) ART.portraits[k] = u; });
+  ART.images = (m.images || []).map((i) => ({ ...i, url: urlFor(i.f) })).filter((i) => i.url);
+  ART.episodes = {};
+  Object.entries(m.episodes || {}).forEach(([k, f]) => { const u = urlFor(f); if (u) ART.episodes[k] = u; });
+}
+async function loadArt() {
+  try {
+    const res = await fetch('cast/cast.json');
+    if (res.ok) useManifest(await res.json(), (f) => 'cast/' + f);
+  } catch (e) {}
+  try {
+    if (!ART.images.length) {
+      const rows = await dbAll('art');
+      const m = rows.find((r) => r.id === 'cast.json');
+      if (m) {
+        const urls = {};
+        rows.forEach((r) => { if (r.blob) urls[r.id] = URL.createObjectURL(r.blob); });
+        useManifest(m.json, (f) => urls[f]);
+      }
+    }
+    (await dbAll('portraits')).forEach((r) => { ART.mine[r.id] = URL.createObjectURL(r.blob); });
+  } catch (e) {}
+}
+
+/* ---------- small pieces ---------- */
 let toastTimer;
 function toast(msg) {
   const el = $('#toast'); el.textContent = msg; el.classList.add('on');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2400);
 }
 const flutter = () => `<span class="flutter" aria-hidden="true">${[0, 1, 2, 3].map(() => `<i>${butterflyParticleSvg()}</i>`).join('')}</span>`;
-const shard = (cls, scene) => `<span class="shard ${cls}" aria-hidden="true"><i style="background-image:url(art/scene-${scene}.jpg)"></i></span>`;
-
-function songCard(id) {
-  const t = byId(id);
-  return `<div class="song tilt" role="button" tabindex="0" data-act="play" data-id="${id}" data-ctx="" style="--h:${castOf(id)?.hue ?? 42}">
-    <div class="song-art"><div class="char-in">${cover(id)}<span class="shine"></span><span class="fab">${ICONS.play}</span></div>${flutter()}</div>
-    <b>${esc(t.name)}</b><small>${esc(subOf(t))}</small>
-  </div>`;
-}
-function listCard(key) {
-  return `<div class="song tilt" role="button" tabindex="0" data-act="go" data-go="${key.replace(':', '-')}">
-    <div class="song-art"><div class="char-in">${listCover(key)}<span class="shine"></span></div></div>
-    <b>${esc(nameOf(key))}</b><small>${plural(songsOf(key).length, 'song')}</small>
-  </div>`;
-}
-function castCard(c) {
-  const src = JB.portraits[c.id];
-  return `<div class="cast tilt ${src && c.id === JB.star ? 'star' : ''}" role="button" tabindex="0" data-act="${src ? 'star' : 'portrait'}" data-id="${c.id}" style="--h:${c.hue}">
-    <div class="cast-art"><div class="char-in">${src ? `<img class="char-img" src="${src}" alt="${c.name}">` : `<span class="nopic">${ICONS.add}<small>Add picture</small></span>`}<span class="shine"></span></div>${flutter()}</div>
-    <b>${c.name}</b>
-  </div>`;
-}
-
-/* the big banner: whoever you picked from the cast */
-function hero() {
-  const pics = withPictures();
-  if (!pics.length) return `
-    <section class="hero empty-hero" style="--h:42">
-      <span class="hero-bg" style="background-image:url(art/scene-1.jpg)"></span>
-      <div class="hero-text">
-        <h1>Bring in the cast</h1>
-        <p>Choose <strong>character-pictures.zip</strong>, or drag your pictures onto this window. They stay on this device.</p>
-        <div class="actions"><button class="btn gold" data-act="pictures">${ICONS.image}<span>Add character pictures</span></button></div>
-      </div>
-      ${shard('s1', 3)}${shard('s2', 8)}
-    </section>`;
-  const c = pics.find((p) => p.id === JB.star) || pics[0];
-  const src = JB.portraits[c.id];
-  return `
-    <section class="hero" style="--h:${c.hue}">
-      <span class="hero-bg" style="background-image:url('${src}')"></span>
-      <div class="hero-text">
-        <h1>${c.name}</h1>
-        <p>${plural(JB.tracks.length, 'song')} on the board</p>
-        <div class="actions">
-          <button class="btn gold" data-act="shuffleAll">${ICONS.shuffle}<span>Shuffle play</span></button>
-          <button class="btn" data-act="portrait" data-id="${c.id}">${ICONS.image}<span>Change picture</span></button>
-        </div>
-      </div>
-      ${shard('s1', 3)}${shard('s2', 8)}
-      <div class="hero-art tilt"><div class="char-in"><img class="char-img" src="${src}" alt="${c.name}"><span class="shine"></span></div>${flutter()}</div>
-    </section>`;
-}
-
 function likeButton(id) {
   const on = JB.liked.includes(id);
   return `<button class="ctl like ${on ? 'on' : ''}" data-act="like" data-id="${id}" title="${on ? 'Remove from liked songs' : 'Like'}">${on ? ICONS.heartFull : ICONS.heart}</button>`;
 }
-function rowHTML(id, i, key) {
-  const t = byId(id);
-  return `<li class="row ${id === JB.current ? 'on' : ''}" data-track="${id}">
-    <button class="row-main" data-act="play" data-id="${id}" data-ctx="${key}">
-      <span class="row-num"><em>${i + 1}</em><span class="eq"><i></i><i></i><i></i></span>${ICONS.play}</span>
-      ${cover(id)}
-      <span class="row-text"><span class="row-name">${esc(t.name)}</span><span class="row-sub">${esc(subOf(t))}</span></span>
-      <span class="row-dur" data-dur="${id}">${t.dur ? fmtT(t.dur) : ''}</span>
-    </button>
-    ${likeButton(id)}
-    <button class="ctl" data-act="menu" data-id="${id}" title="More options">${ICONS.dots}</button>
-  </li>`;
-}
-const rows = (ids, key) => `<ol class="rows">${ids.map((id, i) => rowHTML(id, i, key)).join('')}</ol>`;
 const emptyNote = (text) => `<p class="empty">${text}</p>`;
-const shelf = (title, inner, cls, more) => `<section><header class="shelf-head"><h2>${title}</h2>${more || ''}</header><div class="${cls}">${inner}</div></section>`;
 
-function listPage(key, extra) {
-  const ids = songsOf(key);
-  return `
-  <header class="page-head">
-    <span class="page-cover">${listCover(key)}</span>
-    <div><h1>${esc(nameOf(key))}</h1><p>${plural(ids.length, 'song')}</p></div>
-  </header>
-  <div class="page-actions">
-    <button class="btn gold" data-act="playKey" data-key="${key}" ${ids.length ? '' : 'disabled'}>${ICONS.play}<span>Play</span></button>
-    <button class="ctl ${JB.shuffle ? 'active' : ''}" data-act="shuffle" title="Shuffle">${ICONS.shuffle}</button>
-    ${extra}
-  </div>
-  ${ids.length ? rows(ids, key) : emptyNote('No songs here yet.')}`;
+/* ---------- transcripts: your own text, with optional [mm:ss.xx] times ---------- */
+function parseWords(text) {
+  return String(text || '').split(/\r?\n/).map((line) => {
+    const m = line.match(/^\s*((?:\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\])+)(.*)$/);
+    if (!m) return { t: null, s: line.replace(/^\[[a-z]+:.*\]$/i, '').trim() };
+    const t = m[1].match(/\[(\d+):(\d{2})(?:[.:](\d+))?\]/);
+    return { t: +t[1] * 60 + +t[2] + (t[3] ? +('0.' + t[3]) : 0), s: m[2].trim() };
+  }).filter((l) => l.s || l.t !== null);
 }
-
-const playlistKeys = () => ['liked', ...JB.playlists.map((p) => 'pl:' + p.id)];
-
-/* ---------- views ---------- */
-const VIEWS = {
-  home() {
-    const recent = known(JB.recent).slice(0, 8);
-    return `
-    ${hero()}
-    ${shelf('The cast', CAST.map(castCard).join(''), 'castrow', `<button class="link" data-act="pictures">Add pictures</button>`)}
-    ${shelf('Your songs', JB.tracks.map((t) => songCard(t.id)).join(''), 'songs', `<button class="link" data-act="add">Add music</button>`)}
-    ${recent.length ? shelf('Recently played', recent.map(songCard).join(''), 'songs') : ''}
-    ${shelf('Playlists', playlistKeys().map(listCard).join(''), 'songs', `<button class="link" data-act="newList">New playlist</button>`)}`;
-  },
-  search() {
-    return `
-    <label class="search phone-only">${ICONS.search}<input id="phoneSearch" type="search" placeholder="Search your music" value="${esc(JB.search)}" autocomplete="off"></label>
-    <div id="results">${searchResults()}</div>`;
-  },
-  library() {
-    return `
-    <header class="shelf-head"><h2>Your library</h2><button class="btn" data-act="newList">${ICONS.add}<span>New playlist</span></button></header>
-    <div class="songs">${[...playlistKeys(), 'all'].map(listCard).join('')}</div>
-    <div class="page-actions"><button class="btn" data-act="add">${ICONS.add}<span>Add music</span></button><button class="btn" data-act="pictures">${ICONS.image}<span>Add character pictures</span></button></div>`;
-  },
-  liked() { return listPage('liked', ''); },
-  all() { return listPage('all', `<button class="btn" data-act="add">${ICONS.add}<span>Add music</span></button>`); },
-  pl() {
-    const p = JB.playlists.find((x) => x.id === JB.arg);
-    if (!p) return emptyNote('That playlist no longer exists.');
-    return listPage('pl:' + p.id, `<button class="btn" data-act="pick" data-key="pl:${p.id}">${ICONS.add}<span>Add songs</span></button>
-      <button class="btn quiet" data-act="dropList" data-id="${p.id}">Delete playlist</button>`);
-  },
-};
-
-function searchResults() {
-  const q = JB.search.trim().toLowerCase();
-  const ids = JB.tracks.filter((t) => !q || (t.name + ' ' + subOf(t)).toLowerCase().includes(q)).map((t) => t.id);
-  return ids.length ? shelf(q ? 'Songs' : 'All songs', rows(ids, ''), '') : emptyNote(`Nothing matches “${esc(JB.search)}”.`);
-}
-
-function upNext() {
-  const queued = JB.queue.map((id, i) => ({ id, i })).filter((u) => byId(u.id));
-  if (JB.shuffle) return queued;
-  const ids = songsOf(JB.context).length ? songsOf(JB.context) : songsOf('all');
-  const from = ids.indexOf(JB.current);
-  const rest = [];
-  for (let k = 1; k <= Math.min(ids.length - (from >= 0 ? 1 : 0), 5); k++) rest.push({ id: ids[(from + k) % ids.length] });
-  return queued.concat(rest);
-}
-function queueHTML() {
-  const list = upNext();
-  if (!list.length) return emptyNote(JB.shuffle ? 'Shuffle is on.' : 'Nothing queued.');
-  return `<ol class="queue">${list.map((u) => `<li>
-    <button data-act="play" data-id="${u.id}">${cover(u.id)}<span class="row-text"><span class="row-name">${esc(byId(u.id).name)}</span><span class="row-sub">${esc(subOf(byId(u.id)))}</span></span></button>
-    ${u.i !== undefined ? `<button class="ctl" data-act="unqueue" data-i="${u.i}" title="Remove from queue">${ICONS.close}</button>` : ''}
-  </li>`).join('')}</ol>`;
-}
-
-/* ---------- painting the page ---------- */
-function render() {
-  const view = $('#view');
-  const scroll = view.scrollTop;
-  view.innerHTML = VIEWS[JB.view]();
-  view.scrollTop = scroll;
-  const s = $('#phoneSearch');
-  if (s) s.oninput = () => { JB.search = s.value; $('#topSearch').value = s.value; $('#results').innerHTML = searchResults(); };
-  const nav = [['home', 'Home', 'home'], ['search', 'Search', 'search'], ['library', 'Library', 'library']]
-    .map(([v, label, icon]) => `<a class="nav ${JB.view === v ? 'on' : ''}" href="#${v}">${ICONS[icon]}<span>${label}</span></a>`).join('');
-  $('#tabs').innerHTML = nav;
-  const here = JB.view === 'pl' ? 'pl:' + JB.arg : JB.view;
-  $('#side').innerHTML = `${nav}
-    <header class="side-head"><h3>Playlists</h3><button class="ctl" data-act="newList" title="New playlist">${ICONS.add}</button></header>
-    ${[...playlistKeys(), 'all'].map((k) => `<a class="lib-item ${k === here ? 'on' : ''}" href="#${k.replace(':', '-')}">${listCover(k)}<span class="row-text"><span class="row-name">${esc(nameOf(k))}</span><span class="row-sub">${plural(songsOf(k).length, 'song')}</span></span></a>`).join('')}`;
-  renderPlayback();
-}
-
-/* everything that follows the current song, without rebuilding the page you are scrolling */
-function renderPlayback() {
-  const t = byId(JB.current);
-  const playing = !!t && !audio.paused;
-  $('#app').classList.toggle('playing', playing);
-  $('#app').classList.toggle('has-now', !!t);
-  $$('.row[data-track]').forEach((r) => r.classList.toggle('on', r.dataset.track === JB.current));
-  $('#pName').textContent = t ? t.name : 'Nothing playing';
-  $('#pSub').textContent = t ? subOf(t) : 'Pick a song';
-  $('#pCover').innerHTML = cover(JB.current);
-  $('#pLike').innerHTML = t ? likeButton(t.id) : '';
-  $('#pToggle').innerHTML = playing ? ICONS.pause : ICONS.play;
-  $('#pShuffle').classList.toggle('active', JB.shuffle);
-  $('#pRepeat').classList.toggle('active', JB.repeat);
-  $('#now').innerHTML = t ? `
-    <div class="now-art tilt"><div class="char-in">${cover(t.id)}<span class="shine"></span></div>${flutter()}</div>
-    <div class="now-title"><div><h3>${esc(t.name)}</h3><p>${esc(subOf(t))}</p></div>${likeButton(t.id)}</div>
-    <button class="btn" data-act="coverMenu" data-id="${t.id}">${ICONS.image}<span>Change cover</span></button>
-    <div class="box"><h4>Next up</h4>${queueHTML()}</div>` : '';
-  renderFull();
-}
-
-function renderFull() {
-  const full = $('#full');
-  const t = byId(JB.current);
-  if (!full.classList.contains('on') || !t) return;
-  const scroll = full.scrollTop;
-  full.style.setProperty('--art', `url("${artSrc(t.id)}")`);
-  full.innerHTML = `
-    <div class="full-in">
-      <header><button class="ctl" data-act="closeFull" title="Close">${ICONS.down}</button><p>${esc(nameOf(JB.context || 'all'))}</p><button class="ctl" data-act="menu" data-id="${t.id}" title="More options">${ICONS.dots}</button></header>
-      <div class="full-art">${cover(t.id)}</div>
-      <div class="now-title"><div><h3>${esc(t.name)}</h3><p>${esc(subOf(t))}</p></div>${likeButton(t.id)}</div>
-      <div class="seek"><span id="fCur">${fmtT(audio.currentTime)}</span><input id="fSeek" type="range" min="0" max="1000" value="${audio.duration ? (audio.currentTime / audio.duration) * 1000 : 0}" aria-label="Seek"><span id="fDur">${fmtT(audio.duration)}</span></div>
-      <div class="full-btns">
-        <button class="ctl ${JB.shuffle ? 'active' : ''}" data-act="shuffle" title="Shuffle">${ICONS.shuffle}</button>
-        <button class="ctl" data-act="prev" title="Previous">${ICONS.prev}</button>
-        <button class="play-main" data-act="toggle" title="Play or pause">${audio.paused ? ICONS.play : ICONS.pause}</button>
-        <button class="ctl" data-act="next" title="Next">${ICONS.next}</button>
-        <button class="ctl ${JB.repeat ? 'active' : ''}" data-act="repeat" title="Repeat this song">${ICONS.repeat}</button>
-      </div>
-      <button class="btn ${JB.sleepMin ? 'gold' : ''}" data-act="sleep">${ICONS.moon}<span>${JB.sleepMin ? 'Sleep in ' + Math.max(1, Math.ceil((JB.sleepAt - Date.now()) / 60000)) + ' min' : 'Sleep timer'}</span></button>
-      <div class="box"><h4>Next up</h4>${queueHTML()}</div>
-    </div>`;
-  $('#fSeek').oninput = (e) => seekTo(e.target.value / 1000);
-  full.scrollTop = scroll;
-}
-function openFull() {
-  if (!JB.current) return;
-  $('#full').classList.add('on');
-  history.pushState({ full: true }, '');
-  renderFull();
-}
-function closeFull() { $('#full').classList.remove('on'); }
-
-function route() {
-  const [view, ...rest] = location.hash.slice(1).split('-');
-  JB.view = VIEWS[view] ? view : 'home';
-  JB.arg = rest.join('-');
-  closeSheet(); closeFull();
-  if (JB.ready) { render(); $('#view').scrollTop = 0; }
+const stamp = (s) => `[${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}]`;
+function lineAt(lines, time) {
+  let best = -1;
+  lines.forEach((l, i) => { if (l.t !== null && l.t <= time + 0.15 && (best < 0 || l.t >= lines[best].t)) best = i; });
+  return best;
 }
 
 /* ---------- playback ---------- */
@@ -359,13 +193,18 @@ function play(id, ctx) {
   if (!t) return;
   if (ctx !== undefined) JB.context = ctx;
   JB.current = id;
+  JB.lastTime = 0;
   JB.recent = [id, ...JB.recent.filter((x) => x !== id)].slice(0, 12);
   save('jbRecent', JB.recent);
+  const s = JB.stats[id] || { plays: 0, secs: 0 };
+  s.plays += 1; JB.stats[id] = s;
+  save('jbStats', JB.stats);
   audio.src = t.url;
   fixDuration(audio);
   audio.play().catch(() => {});
   setMediaInfo(t);
   renderPlayback();
+  if (JB.view === 'words' && !JB.arg) render();
 }
 function playKey(key) {
   const ids = songsOf(key);
@@ -400,6 +239,13 @@ function seekTo(f) { if (isFinite(audio.duration)) audio.currentTime = f * audio
 
 function onTime() {
   const c = audio.currentTime, d = audio.duration;
+  const delta = c - JB.lastTime;
+  JB.lastTime = c;
+  if (!audio.paused && delta > 0 && delta < 1.5 && JB.stats[JB.current]) {
+    JB.stats[JB.current].secs += delta;
+    JB.unsaved += delta;
+    if (JB.unsaved > 10) { JB.unsaved = 0; save('jbStats', JB.stats); }
+  }
   if (JB.sleepMin && Date.now() >= JB.sleepAt) { JB.sleepMin = 0; audio.pause(); toast('Sleep timer: paused'); }
   const pos = isFinite(d) && d ? (c / d) * 1000 : 0;
   [['#pSeek', '#pCur', '#pDur'], ['#fSeek', '#fCur', '#fDur']].forEach(([s, cur, dur]) => {
@@ -409,17 +255,32 @@ function onTime() {
     $(cur).textContent = fmtT(c); $(dur).textContent = fmtT(d);
   });
   $('#miniFill').style.width = pos / 10 + '%';
+  followWords(c);
+}
+
+/* keep the transcript page and the player's one-line preview in step */
+function followWords(time) {
+  const lines = parseWords(JB.words[JB.current]);
+  const i = lineAt(lines, time);
+  $$('.lyric-now').forEach((el) => { const s = i >= 0 ? lines[i].s : ''; if (el.textContent !== s) el.textContent = s; });
+  const sheet = $('.karaoke');
+  if (!sheet || sheet.dataset.id !== JB.current) return;
+  const on = $('.kline.on', sheet);
+  const want = i >= 0 ? $(`.kline[data-i="${i}"]`, sheet) : null;
+  if (on === want) return;
+  if (on) on.classList.remove('on');
+  if (want) { want.classList.add('on'); sheet.scrollTo({ top: want.offsetTop - sheet.clientHeight / 2, behavior: 'smooth' }); }
 }
 
 function setMediaInfo(t) {
   if (!('mediaSession' in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({
     title: t.name, artist: subOf(t), album: nameOf(JB.context || 'all'),
-    artwork: [{ src: artSrc(t.id), sizes: '512x512' }],
+    artwork: [{ src: new URL(artSrc(t.id), location.href).href, sizes: '512x512' }],
   });
 }
 
-/* ---------- songs, pictures, playlists ---------- */
+/* ---------- songs and pictures you add ---------- */
 async function importAudio(list) {
   for (const [k, f] of list.entries()) {
     const rec = { id: 'u-' + Date.now() + '-' + k, name: f.name.replace(/\.[^.]+$/, ''), blob: f };
@@ -431,7 +292,6 @@ async function importAudio(list) {
   toast(`Added ${plural(list.length, 'song')}`);
   render();
 }
-/* read the pictures out of a .zip, so you don't have to unpack it first */
 async function unzip(file) {
   const buf = await file.arrayBuffer();
   const view = new DataView(buf);
@@ -440,12 +300,12 @@ async function unzip(file) {
   while (at + 30 <= buf.byteLength && view.getUint32(at, true) === 0x04034b50) {
     const method = view.getUint16(at + 8, true), size = view.getUint32(at + 18, true);
     const nameLen = view.getUint16(at + 26, true), extra = view.getUint16(at + 28, true);
-    const name = new TextDecoder().decode(new Uint8Array(buf, at + 30, nameLen));
+    const name = new TextDecoder().decode(new Uint8Array(buf, at + 30, nameLen)).split('/').pop();
     const start = at + 30 + nameLen + extra;
     const data = new Blob([new Uint8Array(buf, start, size)]);
-    if (/\.(jpe?g|png|webp)$/i.test(name)) {
+    if (/\.(jpe?g|png|webp|json)$/i.test(name)) {
       const blob = method === 8 ? await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob() : data;
-      out.push(new File([blob], name.split('/').pop(), { type: 'image/jpeg' }));
+      out.push(new File([blob], name, { type: /json$/i.test(name) ? 'application/json' : 'image/jpeg' }));
     }
     at = start + size;
   }
@@ -462,15 +322,27 @@ async function shrink(file) {
 async function setPortrait(cast, file) {
   const blob = await shrink(file);
   await dbWrite('portraits', (s) => s.put({ id: cast, blob }));
-  if (JB.portraits[cast]) URL.revokeObjectURL(JB.portraits[cast]);
-  JB.portraits[cast] = URL.createObjectURL(blob);
+  if (ART.mine[cast]) URL.revokeObjectURL(ART.mine[cast]);
+  ART.mine[cast] = URL.createObjectURL(blob);
 }
-/* many pictures at once, matched by file name: beatrice.jpg, bernkastel.png ... */
+/* an art pack is a zip with cast.json; other pictures are matched to characters by file name */
 async function importPictures(files) {
   let done = 0;
   for (const file of files) {
     let list = [file];
     if (/\.zip$/i.test(file.name)) { try { list = await unzip(file); } catch (e) { list = []; } }
+    const manifest = list.find((f) => f.name === 'cast.json');
+    if (manifest) {
+      try {
+        const json = JSON.parse(await manifest.text());
+        await dbWrite('art', (s) => { s.clear(); s.put({ id: 'cast.json', json }); list.forEach((f) => { if (f !== manifest) s.put({ id: f.name, blob: f }); }); });
+        const urls = {};
+        list.forEach((f) => { urls[f.name] = URL.createObjectURL(f); });
+        useManifest(json, (f) => urls[f]);
+        done += list.length - 1;
+      } catch (e) { toast('That art pack could not be read'); }
+      continue;
+    }
     for (const f of list) {
       const stem = f.name.toLowerCase().replace(/\.[^.]+$/, '');
       const c = CAST.find((x) => stem.includes(x.id));
@@ -481,13 +353,23 @@ async function importPictures(files) {
   toast(done ? `Added ${plural(done, 'picture')}` : 'Name the pictures after the characters, like beatrice.jpg');
   render();
 }
-/* files picked or dropped: audio becomes songs, pictures and zips become the cast */
 function takeFiles(files) {
   const songs = files.filter((f) => /^audio/.test(f.type) || /\.(opus|ogg|mp3|m4a|wav|flac)$/i.test(f.name));
   const pics = files.filter((f) => /^image/.test(f.type) || /\.(zip|jpe?g|png|webp)$/i.test(f.name));
+  const texts = files.filter((f) => /\.(txt|lrc)$/i.test(f.name));
   if (songs.length) importAudio(songs);
   if (pics.length) importPictures(pics);
-  if (!songs.length && !pics.length) toast('Drop songs, pictures or the pictures zip');
+  if (texts.length) importWords(texts[0]);
+  if (!songs.length && !pics.length && !texts.length) toast('Drop songs, pictures or a transcript file');
+}
+async function importWords(file, id) {
+  const target = id || (JB.view === 'words' && JB.arg) || JB.current || JB.tracks[0]?.id;
+  if (!byId(target)) return toast('Play the song this text belongs to first');
+  JB.words[target] = (await file.text()).slice(0, 20000);
+  save('jbWords', JB.words);
+  toast('Transcript added to ' + byId(target).name);
+  location.hash = 'words-' + target;
+  render();
 }
 async function removeTrack(id) {
   const i = JB.tracks.findIndex((t) => t.id === id);
@@ -496,8 +378,9 @@ async function removeTrack(id) {
   const drop = (l) => (l || []).filter((x) => x !== id);
   JB.queue = drop(JB.queue); JB.liked = drop(JB.liked); JB.recent = drop(JB.recent);
   JB.playlists.forEach((p) => { p.songs = drop(p.songs); });
-  delete JB.covers[id];
+  delete JB.covers[id]; delete JB.words[id]; delete JB.stats[id];
   save('jbCovers', JB.covers); save('jbLiked', JB.liked); save('jbPlaylists', JB.playlists); save('jbRecent', JB.recent);
+  save('jbWords', JB.words); save('jbStats', JB.stats);
   if (JB.current === id) { JB.current = null; audio.pause(); audio.removeAttribute('src'); audio.load(); closeFull(); }
   URL.revokeObjectURL(t.url);
   await dbWrite('tracks', (s) => s.delete(id));
@@ -510,15 +393,14 @@ function probe(t) {
   fixDuration(a);
   a.src = t.url;
 }
-function toggleIn(key, id) {
-  const p = JB.playlists.find((x) => x.id === key.slice(3));
-  if (!p) return;
-  p.songs = p.songs.includes(id) ? p.songs.filter((x) => x !== id) : p.songs.concat(id);
-  save('jbPlaylists', JB.playlists);
-}
 function like(id) {
   JB.liked = JB.liked.includes(id) ? JB.liked.filter((x) => x !== id) : [id, ...JB.liked];
   save('jbLiked', JB.liked);
+  render();
+}
+function setCover(id, value) {
+  if (value) JB.covers[id] = value; else delete JB.covers[id];
+  save('jbCovers', JB.covers);
   render();
 }
 
@@ -538,20 +420,23 @@ function songMenu(id) {
   openSheet(t.name, () => `
     <button class="item" data-act="playNext" data-id="${id}">Play next</button>
     <button class="item" data-act="enqueue" data-id="${id}">Add to queue</button>
+    <button class="item" data-act="go" data-go="words-${id}">Transcript</button>
     <button class="item" data-act="coverMenu" data-id="${id}">Change cover</button>
-    ${JB.playlists.length ? `<p class="label">Playlists</p>${JB.playlists.map((p) => `<button class="item" data-act="toggleIn" data-key="pl:${p.id}" data-id="${id}">${check(p.songs.includes(id))}${esc(p.name)}</button>`).join('')}` : ''}
+    ${JB.playlists.length ? `<p class="label">Playlists</p>${JB.playlists.map((p) => `<button class="item" data-act="toggleIn" data-key="${p.id}" data-id="${id}">${check(p.songs.includes(id))}${esc(p.name)}</button>`).join('')}` : ''}
     ${t.def ? '' : `<button class="item danger" data-act="remove" data-id="${id}">${STAKE_SVG}<span>Remove from library</span></button>`}`);
 }
 function coverMenu(id) {
   const pics = withPictures();
   openSheet('Choose a cover', () => pics.length
-    ? `<div class="faces">${pics.map((c) => `<button class="${JB.covers[id] === c.id ? 'on' : ''}" data-act="setCover" data-id="${id}" data-cast="${c.id}"><img src="${JB.portraits[c.id]}" alt=""><span>${c.name}</span></button>`).join('')}</div>
-       <button class="item" data-act="setCover" data-id="${id}" data-cast="">Choose for me</button>`
-    : `<p class="empty">Add your character pictures first.</p><button class="item" data-act="pictures">Add character pictures</button>`);
+    ? `<div class="faces">${pics.map((c) => `<button class="${JB.covers[id] === c.id ? 'on' : ''}" data-act="setCover" data-id="${id}" data-cast="${c.id}"><img src="${portraitOf(c.id)}" alt=""><span>${c.name}</span></button>`).join('')}</div>
+       <button class="item" data-act="setCover" data-id="${id}" data-cast="">Choose for me</button>
+       <button class="item" data-act="go" data-go="gallery">Pick from the gallery</button>`
+    : `<p class="empty">There are no character pictures on this device yet.</p><button class="item" data-act="pictures">Load an art pack</button>`);
 }
-function songPicker(key) {
-  openSheet('Songs for ' + nameOf(key), () => JB.tracks.map((t) =>
-    `<button class="item" data-act="toggleIn" data-key="${key}" data-id="${t.id}">${check(songsOf(key).includes(t.id))}${esc(t.name)}</button>`).join(''));
+function songPicker(listId) {
+  const p = () => JB.playlists.find((x) => x.id === listId);
+  openSheet('Add songs', () => JB.tracks.map((t) =>
+    `<button class="item" data-act="toggleIn" data-key="${listId}" data-id="${t.id}">${check(p()?.songs.includes(t.id))}${esc(t.name)}</button>`).join(''));
 }
 function newList() {
   openSheet('New playlist', () => `<form id="newForm"><input id="newName" maxlength="40" placeholder="Playlist name" autocomplete="off"><button class="btn gold">Create</button></form>`);
@@ -567,22 +452,99 @@ function newList() {
   $('#newName').focus();
 }
 
+/* ---------- now playing ---------- */
+function upNext() {
+  const queued = JB.queue.map((id, i) => ({ id, i })).filter((u) => byId(u.id));
+  if (JB.shuffle) return queued;
+  const ids = songsOf(JB.context).length ? songsOf(JB.context) : songsOf('all');
+  const from = ids.indexOf(JB.current);
+  const rest = [];
+  for (let k = 1; k <= Math.min(ids.length - (from >= 0 ? 1 : 0), 5); k++) rest.push({ id: ids[(from + k) % ids.length] });
+  return queued.concat(rest);
+}
+function queueHTML() {
+  const list = upNext();
+  if (!list.length) return emptyNote(JB.shuffle ? 'Shuffle is on.' : 'Nothing queued.');
+  return `<ol class="queue">${list.map((u) => `<li>
+    <button data-act="play" data-id="${u.id}">${cover(u.id)}<span class="row-text"><span class="row-name">${esc(byId(u.id).name)}</span><span class="row-sub">${esc(subOf(byId(u.id)))}</span></span></button>
+    ${u.i !== undefined ? `<button class="ctl" data-act="unqueue" data-i="${u.i}" title="Remove from queue">${ICONS.close}</button>` : ''}
+  </li>`).join('')}</ol>`;
+}
+const wordsPeek = (id) => `<button class="peek" data-act="go" data-go="words-${id}">${ICONS.words}<span class="lyric-now"></span><em>${JB.words[id] ? 'Open transcript' : 'Add transcript'}</em></button>`;
+
+/* everything that follows the current song, without rebuilding the page you are scrolling */
+function renderPlayback() {
+  const t = byId(JB.current);
+  const playing = !!t && !audio.paused;
+  $('#app').classList.toggle('playing', playing);
+  $('#app').classList.toggle('has-now', !!t);
+  $$('[data-track]').forEach((r) => r.classList.toggle('on', r.dataset.track === JB.current));
+  $('#pName').textContent = t ? t.name : 'Nothing playing';
+  $('#pSub').textContent = t ? subOf(t) : 'Pick a song';
+  $('#pCover').innerHTML = cover(JB.current);
+  $('#pLike').innerHTML = t ? likeButton(t.id) : '';
+  $('#pToggle').innerHTML = playing ? ICONS.pause : ICONS.play;
+  $('#pShuffle').classList.toggle('active', JB.shuffle);
+  $('#pRepeat').classList.toggle('active', JB.repeat);
+  $('#now').innerHTML = t ? `
+    <div class="now-art tilt"><div class="char-in">${cover(t.id)}<span class="shine"></span></div>${flutter()}</div>
+    <div class="now-title"><div><h3>${esc(t.name)}</h3><p>${esc(subOf(t))}</p></div>${likeButton(t.id)}</div>
+    ${wordsPeek(t.id)}
+    <button class="btn" data-act="coverMenu" data-id="${t.id}">${ICONS.gallery}<span>Change cover</span></button>
+    <div class="box"><h4>Next up</h4>${queueHTML()}</div>` : '';
+  renderFull();
+  followWords(audio.currentTime);
+}
+
+function renderFull() {
+  const full = $('#full');
+  const t = byId(JB.current);
+  if (!full.classList.contains('on') || !t) return;
+  const scroll = full.scrollTop;
+  full.style.setProperty('--art', `url("${artSrc(t.id)}")`);
+  full.innerHTML = `
+    <div class="full-in">
+      <header><button class="ctl" data-act="closeFull" title="Close">${ICONS.down}</button><p>${esc(nameOf(JB.context || 'all'))}</p><button class="ctl" data-act="menu" data-id="${t.id}" title="More options">${ICONS.dots}</button></header>
+      <div class="full-art">${cover(t.id)}</div>
+      <div class="now-title"><div><h3>${esc(t.name)}</h3><p>${esc(subOf(t))}</p></div>${likeButton(t.id)}</div>
+      <div class="seek"><span id="fCur">${fmtT(audio.currentTime)}</span><input id="fSeek" type="range" min="0" max="1000" value="${audio.duration ? (audio.currentTime / audio.duration) * 1000 : 0}" aria-label="Seek"><span id="fDur">${fmtT(audio.duration)}</span></div>
+      <div class="full-btns">
+        <button class="ctl ${JB.shuffle ? 'active' : ''}" data-act="shuffle" title="Shuffle">${ICONS.shuffle}</button>
+        <button class="ctl" data-act="prev" title="Previous">${ICONS.prev}</button>
+        <button class="play-main" data-act="toggle" title="Play or pause">${audio.paused ? ICONS.play : ICONS.pause}</button>
+        <button class="ctl" data-act="next" title="Next">${ICONS.next}</button>
+        <button class="ctl ${JB.repeat ? 'active' : ''}" data-act="repeat" title="Repeat this song">${ICONS.repeat}</button>
+      </div>
+      ${wordsPeek(t.id)}
+      <button class="btn ${JB.sleepMin ? 'gold' : ''}" data-act="sleep">${ICONS.moon}<span>${JB.sleepMin ? 'Sleep in ' + Math.max(1, Math.ceil((JB.sleepAt - Date.now()) / 60000)) + ' min' : 'Sleep timer'}</span></button>
+      <div class="box"><h4>Next up</h4>${queueHTML()}</div>
+    </div>`;
+  $('#fSeek').oninput = (e) => seekTo(e.target.value / 1000);
+  full.scrollTop = scroll;
+}
+function openFull() {
+  if (!JB.current) return;
+  $('#full').classList.add('on');
+  history.pushState({ full: true }, '');
+  renderFull();
+}
+function closeFull() { $('#full').classList.remove('on'); }
+
 /* ---------- one click handler for everything ---------- */
 let installEvent = null;
 let pendingCast = null;
 const ACTIONS = {
-  go: (d) => { location.hash = d.go; },
+  go: (d) => { closeSheet(); if (location.hash === '#' + d.go) route(); else location.hash = d.go; },
   play: (d) => play(d.id, d.ctx),
   playKey: (d) => playKey(d.key),
   shuffleAll: () => { JB.shuffle = true; saveSettings(); playKey('all'); render(); },
-  star: (d) => { JB.star = d.id; save('jbStar', d.id); render(); $('#view').scrollTo({ top: 0, behavior: 'smooth' }); },
   toggle, next, prev, newList, closeSheet,
   shuffle: () => { JB.shuffle = !JB.shuffle; saveSettings(); render(); },
   repeat: () => { JB.repeat = !JB.repeat; saveSettings(); renderPlayback(); },
   like: (d) => like(d.id),
   menu: (d) => songMenu(d.id),
   coverMenu: (d) => coverMenu(d.id),
-  setCover: (d) => { if (d.cast) JB.covers[d.id] = d.cast; else delete JB.covers[d.id]; save('jbCovers', JB.covers); closeSheet(); render(); },
+  setCover: (d) => { closeSheet(); setCover(d.id, d.cast); },
   add: () => $('#audioInput').click(),
   pictures: () => { closeSheet(); $('#picInput').click(); },
   portrait: (d) => { pendingCast = d.id; $('#imgInput').click(); },
@@ -592,7 +554,13 @@ const ACTIONS = {
   playNext: (d) => { JB.queue.unshift(d.id); closeSheet(); toast('Plays next'); renderPlayback(); },
   enqueue: (d) => { JB.queue.push(d.id); closeSheet(); toast('Added to queue'); renderPlayback(); },
   unqueue: (d) => { JB.queue.splice(+d.i, 1); renderPlayback(); },
-  toggleIn: (d) => { toggleIn(d.key, d.id); updateSheet(); render(); },
+  toggleIn: (d) => {
+    const p = JB.playlists.find((x) => x.id === d.key);
+    if (!p) return;
+    p.songs = p.songs.includes(d.id) ? p.songs.filter((x) => x !== d.id) : p.songs.concat(d.id);
+    save('jbPlaylists', JB.playlists);
+    updateSheet(); render();
+  },
   remove: (d) => { closeSheet(); removeTrack(d.id); },
   closeFull: () => history.back(),
   sleep: () => {
@@ -604,120 +572,3 @@ const ACTIONS = {
   },
   install: async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice; installEvent = null; $('#installBtn').hidden = true; },
 };
-
-/* covers lean towards the pointer */
-function wireTilt() {
-  if (!matchMedia('(hover: hover) and (pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  document.addEventListener('pointermove', (e) => {
-    const el = e.target.closest('.tilt');
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    el.style.setProperty('--ry', ((x - 0.5) * 14).toFixed(2) + 'deg');
-    el.style.setProperty('--rx', ((0.5 - y) * 12).toFixed(2) + 'deg');
-    el.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
-    el.style.setProperty('--my', (y * 100).toFixed(1) + '%');
-  });
-  document.addEventListener('pointerout', (e) => {
-    const el = e.target.closest('.tilt');
-    if (el && !el.contains(e.relatedTarget)) ['--rx', '--ry', '--mx', '--my'].forEach((p) => el.style.removeProperty(p));
-  });
-}
-
-async function init() {
-  $('#searchIco').innerHTML = ICONS.search;
-  $('#installBtn').innerHTML = ICONS.install + '<span>Install</span>';
-  $('#pPrev').innerHTML = ICONS.prev;
-  $('#pNext').innerHTML = ICONS.next;
-  $('#pRepeat').innerHTML = ICONS.repeat;
-  $('#pShuffle').innerHTML = ICONS.shuffle;
-  $('#volIco').innerHTML = ICONS.speaker;
-  $('#pExpand').innerHTML = ICONS.queue;
-  $('#brand').innerHTML = butterflyParticleSvg() + '<span>Jukebox</span>';
-
-  document.addEventListener('click', (e) => {
-    const el = e.target.closest('[data-act]');
-    if (el && !el.disabled) ACTIONS[el.dataset.act](el.dataset);
-  });
-  $('#pToggle').onclick = toggle;
-  $('#pNext').onclick = next;
-  $('#pPrev').onclick = prev;
-  $('#pShuffle').onclick = ACTIONS.shuffle;
-  $('#pRepeat').onclick = ACTIONS.repeat;
-  $('#pTrack').onclick = openFull;
-  $('#pExpand').onclick = openFull;
-  $('#backdrop').onclick = closeSheet;
-  $('#pSeek').oninput = (e) => seekTo(e.target.value / 1000);
-  $('#pVol').value = JB.vol * 100;
-  $('#pVol').style.setProperty('--p', JB.vol * 100 + '%');
-  $('#pVol').oninput = (e) => { JB.vol = e.target.value / 100; audio.volume = JB.vol; e.target.style.setProperty('--p', e.target.value + '%'); saveSettings(); };
-  const top = $('#topSearch');
-  top.onfocus = () => { if (JB.view !== 'search') location.hash = 'search'; };
-  top.oninput = () => {
-    JB.search = top.value;
-    if (JB.view !== 'search') { location.hash = 'search'; return; }
-    $('#results').innerHTML = searchResults();
-  };
-  $('#audioInput').onchange = (e) => { takeFiles([...e.target.files]); e.target.value = ''; };
-  $('#picInput').onchange = (e) => { importPictures([...e.target.files]); e.target.value = ''; };
-  $('#imgInput').onchange = (e) => {
-    const f = e.target.files[0];
-    if (f && pendingCast) setPortrait(pendingCast, f).then(() => { JB.star = pendingCast; save('jbStar', JB.star); render(); }).catch(() => toast('That picture could not be opened'));
-    e.target.value = '';
-  };
-  window.addEventListener('dragover', (e) => e.preventDefault());
-  window.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files.length) takeFiles([...e.dataTransfer.files]); });
-
-  wireTilt();
-  audio.volume = JB.vol;
-  audio.addEventListener('timeupdate', onTime);
-  audio.addEventListener('play', renderPlayback);
-  audio.addEventListener('pause', renderPlayback);
-  audio.addEventListener('playing', () => { JB.failures = 0; });
-  audio.addEventListener('ended', () => {
-    if (JB.repeat) { audio.currentTime = 0; audio.play().catch(() => {}); }
-    else next();
-  });
-  audio.addEventListener('error', () => {
-    if (!audio.getAttribute('src')) return;
-    if (++JB.failures < JB.tracks.length) next(); else toast('That song could not be played');
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { if ($('#sheet').classList.contains('on')) closeSheet(); else if ($('#full').classList.contains('on')) history.back(); return; }
-    if ((e.key === 'Enter' || e.code === 'Space') && e.target.matches('[role=button]')) { e.preventDefault(); e.target.click(); return; }
-    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|BUTTON|A|TEXTAREA/.test(e.target.tagName)) return;
-    if (e.code === 'Space') { e.preventDefault(); toggle(); }
-    else if (e.key === 'ArrowRight') audio.currentTime += 5;
-    else if (e.key === 'ArrowLeft') audio.currentTime -= 5;
-    else if (e.key === 'n') next();
-    else if (e.key === 'p') prev();
-  });
-
-  if ('mediaSession' in navigator) {
-    const set = (name, fn) => { try { navigator.mediaSession.setActionHandler(name, fn); } catch (e) {} };
-    set('play', toggle); set('pause', () => audio.pause());
-    set('nexttrack', next); set('previoustrack', prev);
-    set('seekto', (d) => { audio.currentTime = d.seekTime; });
-  }
-
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; $('#installBtn').hidden = false; });
-  window.addEventListener('appinstalled', () => { installEvent = null; $('#installBtn').hidden = true; });
-  window.addEventListener('hashchange', route);
-  window.addEventListener('popstate', () => closeFull());
-  if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
-
-  try {
-    const meta = await (await fetch('tracks-meta.json')).json();
-    meta.forEach((t) => JB.tracks.push({ id: t.id, name: t.name, url: 'tracks/' + t.file, def: true }));
-  } catch (e) {}
-  try {
-    (await dbAll('tracks')).forEach((r) => JB.tracks.push({ id: r.id, name: r.name, url: URL.createObjectURL(r.blob) }));
-    (await dbAll('portraits')).forEach((r) => { JB.portraits[r.id] = URL.createObjectURL(r.blob); });
-  } catch (e) {}
-  JB.tracks.forEach(probe);
-  JB.ready = true;
-  route();
-}
-
-init();
