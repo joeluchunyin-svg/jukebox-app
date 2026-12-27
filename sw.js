@@ -1,7 +1,7 @@
 /* Jukebox PWA — service worker: caches the app shell + default tracks so the app
    works fully offline after the first load (or once installed). */
-const CACHE = 'jukebox-v8';
-const FONTS = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&display=swap';
+const CACHE = 'jukebox-v9';
+const FONTS = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap';
 /* keep the lettering available offline too */
 async function cacheFonts(cache) {
   const res = await fetch(FONTS);
