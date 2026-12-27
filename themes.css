@@ -1,0 +1,209 @@
+/* A different room for every tab. render() puts data-look on <html>; everything below hangs off it. */
+
+/* shared by all looks: the little ornament inside a banner, and text that always sits on art */
+.trim{position:absolute;pointer-events:none}
+.banner{color:#f5f3f7}
+.banner .btn{background:rgba(10,8,14,.6);color:#f5f3f7}
+.banner .btn.gold{background:var(--gold);color:#1a1204}
+body,#app,#top,#side,#player,#tabs{transition:background-color .45s,color .45s,border-color .45s}
+
+/* ---------- cast and character pages: a velvet portrait hall ---------- */
+:root[data-look=velvet]{--bg:#1c060d;--side:#22080f;--raise:#35101b;--raise-2:#4a1826;--line:rgba(248,218,141,.22)}
+[data-look=velvet] #app{background:
+  radial-gradient(circle,rgba(248,206,120,.11) 0 2px,transparent 3px) 0 0/34px 34px,
+  radial-gradient(circle,rgba(248,206,120,.07) 0 2px,transparent 3px) 17px 17px/34px 34px,
+  repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0 42px,transparent 42px 84px)}
+[data-look=velvet] #side{background:rgba(34,8,15,.94)}
+[data-look=velvet] #app{--theme:350}
+[data-look=velvet] .page-title.banner{justify-content:center;text-align:center;border-radius:160px 160px 14px 14px;min-height:270px}
+[data-look=velvet] .page-title.banner::before{border:3px double rgba(248,218,141,.8);border-radius:152px 152px 9px 9px}
+[data-look=velvet] .banner .banner-text{flex:1}
+[data-look=velvet] .banner .trim{inset:0;background:linear-gradient(90deg,#4d0b18,transparent 15%,transparent 85%,#4d0b18),repeating-linear-gradient(90deg,transparent 0 16px,rgba(0,0,0,.14) 16px 28px);-webkit-mask:linear-gradient(90deg,#000 14%,transparent 24%,transparent 76%,#000 86%);mask:linear-gradient(90deg,#000 14%,transparent 24%,transparent 76%,#000 86%);z-index:-1}
+[data-look=velvet] :is(.cast-art,.who-art) .char-in{border-radius:200px 200px 8px 8px;border:3px double #e3bd62}
+[data-look=velvet] .cast strong{font:700 17px var(--display);text-align:center;color:#f8da8d}
+[data-look=velvet] .cast small{text-align:center}
+[data-look=velvet] h2.sub{font-family:var(--display);color:#f8da8d;text-align:center}
+[data-look=velvet] .masonry .pic .char-in{border:2px solid rgba(227,189,98,.7)}
+[data-look=velvet] .petal{background:linear-gradient(135deg,#ff8298,#8d0f2c);width:calc(var(--s) * 1.3);height:calc(var(--s) * 1.3)}
+[data-look=velvet] :is(.moth,.kakera){display:none !important}
+
+/* ---------- episodes: the chessboard ---------- */
+:root[data-look=chess]{--bg:#101012;--side:#000;--raise:#1d1d21;--raise-2:#2c2c32;--line:rgba(255,255,255,.2);--gold:#f1ede2;--gold-hi:#fff}
+[data-look=chess] #app{--theme:0;background:conic-gradient(rgba(255,255,255,.055) 25%,transparent 0 50%,rgba(255,255,255,.055) 0 75%,transparent 0) 0 0/88px 88px}
+[data-look=chess] #side{background:rgba(0,0,0,.92)}
+[data-look=chess] #side .nav.on{background:#f1ede2;color:#111}
+[data-look=chess] #side .nav.on svg{color:#111}
+[data-look=chess] .btn.gold{color:#111}
+[data-look=chess] .page-title.banner{border-radius:0;min-height:250px;border-top:4px solid #f1ede2;border-bottom:4px solid #f1ede2}
+[data-look=chess] .page-title.banner::before{display:none}
+[data-look=chess] .banner .drift-track>img{filter:grayscale(1) contrast(1.15)}
+[data-look=chess] .banner h1{text-transform:uppercase;letter-spacing:.04em;text-shadow:3px 3px 0 #000}
+[data-look=chess] .banner .trim{left:0;right:0;bottom:0;height:22px;background:conic-gradient(#f1ede2 25%,#0b0b0b 0 50%,#f1ede2 0 75%,#0b0b0b 0) 0 0/22px 22px}
+[data-look=chess] .page-title.banner{padding-bottom:40px}
+[data-look=chess] #view>.grid{padding-bottom:30px}
+[data-look=chess] #view>.grid>.episode:nth-child(even){translate:0 26px}
+[data-look=chess] .episode .char-in{border-radius:0;border:5px solid #f1ede2}
+[data-look=chess] .episode:nth-child(even) .char-in{border-color:#050505;outline:1px solid #f1ede2}
+[data-look=chess] .episode .char-img{filter:grayscale(1);transition:filter .4s,transform .5s}
+[data-look=chess] .episode:hover .char-img{filter:none}
+[data-look=chess] .episode strong{font:700 18px var(--display);text-transform:uppercase}
+[data-look=chess] .masonry .pic .char-in{border-radius:0;border:4px solid #f1ede2}
+[data-look=chess] .petal{background:#f1ede2;border-radius:0;opacity:.4}
+[data-look=chess] .petal.rose{background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.55);opacity:.7}
+[data-look=chess] .moth{filter:grayscale(1) brightness(1.6)}
+
+/* ---------- gallery: a daylight museum ---------- */
+:root[data-look=museum]{color-scheme:light;--bg:#ece5d8;--side:#f7f2e9;--raise:#fffaf1;--raise-2:#e3d9c8;--line:rgba(60,40,20,.16);--text:#261f18;--dim:#6e6255;--gold:#8c6414;--gold-hi:#7a5208}
+[data-look=museum] #app{--theme:32;background:repeating-linear-gradient(90deg,rgba(120,90,50,.05) 0 2px,transparent 2px 120px),linear-gradient(180deg,rgba(255,255,255,.7),transparent 40%)}
+[data-look=museum] #wall{opacity:.1}
+[data-look=museum] #side{background:rgba(247,242,233,.96)}
+[data-look=museum] .page-title.banner{background:#d8cdb9;border-radius:4px;border:12px solid #5b4022;box-shadow:inset 0 0 0 4px #d9b46a,0 18px 34px rgba(60,40,10,.3)}
+[data-look=museum] .page-title.banner::before{inset:4px;border-color:#d9b46a;border-radius:0}
+[data-look=museum] .banner .drift{top:22px;bottom:22px}
+[data-look=museum] .banner .drift-track{gap:22px}
+[data-look=museum] .banner .drift-track>img{border:7px solid #fffdf8;box-shadow:0 0 0 2px #8c6a35}
+[data-look=museum] .masonry{columns:220px;column-gap:28px;padding-top:6px}
+[data-look=museum] .masonry .pic{margin-bottom:28px}
+[data-look=museum] .masonry .pic .char-in{background:#fffdf8;padding:11px 11px 30px;border-radius:2px;box-shadow:0 0 0 1px #b79a68,0 14px 24px rgba(60,40,10,.28)}
+[data-look=museum] .masonry .pic:nth-child(3n) .char-in{rotate:1.2deg}
+[data-look=museum] .masonry .pic:nth-child(3n+1) .char-in{rotate:-1deg}
+[data-look=museum] .masonry .pic:hover .char-in{rotate:0deg}
+[data-look=museum] .petal{background:#b58f45;border-radius:50%;width:4px;height:4px;opacity:.45}
+[data-look=museum] :is(.moth,.kakera){display:none !important}
+
+/* ---------- transcripts: letters from a bottle ---------- */
+:root[data-look=letter]{color-scheme:light;--bg:#e3d0a4;--side:#d8c08c;--raise:#f4e8c8;--raise-2:#d3ba85;--line:rgba(90,55,15,.25);--text:#35210e;--dim:#6b5131;--gold:#8f1d22;--gold-hi:#8f1d22}
+[data-look=letter] #app{--theme:28;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(120,80,30,.35)),repeating-linear-gradient(transparent 0 31px,rgba(90,60,20,.13) 31px 32px);font-family:Georgia,"Times New Roman",serif}
+[data-look=letter] #wall{opacity:.1}
+[data-look=letter] #side{background:rgba(216,192,140,.96)}
+[data-look=letter] .btn.gold{color:#f8e9c4}
+[data-look=letter] .btn:not(.gold){background:rgba(90,55,15,.12)}
+[data-look=letter] .banner .btn.gold{color:#f8e9c4}
+[data-look=letter] .page-title.banner{background:#4a3318;border-radius:2px 26px 2px 26px;min-height:220px}
+[data-look=letter] .banner .drift-track>img{filter:sepia(.85) brightness(1.05)}
+[data-look=letter] .banner h1{font-family:Georgia,serif;font-style:italic;font-weight:400}
+[data-look=letter] .banner .trim{right:30px;bottom:24px;width:76px;height:76px;border-radius:48% 52% 45% 55%;background:radial-gradient(circle at 38% 32%,#d4464c,#8f1d22 55%,#5e0f13);box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 0 0 7px rgba(0,0,0,.14)}
+[data-look=letter] .banner .trim::after{content:"07";position:absolute;inset:0;display:grid;place-items:center;font:700 24px var(--display);color:#f3cfc1}
+[data-look=letter] .words-songs .lib-item{background:var(--raise);border:1px solid var(--line);border-radius:3px;margin-bottom:6px;box-shadow:0 3px 8px rgba(90,55,15,.2)}
+[data-look=letter] .words-songs .lib-item.on{border-left:5px solid #8f1d22}
+[data-look=letter] .words-main{background:#f7ecd0;padding:22px clamp(14px,2.4vw,30px);border-radius:3px;box-shadow:0 14px 30px rgba(90,55,15,.3),inset 0 0 50px rgba(150,105,40,.25)}
+[data-look=letter] .karaoke{background:repeating-linear-gradient(transparent 0 43px,rgba(90,60,20,.22) 43px 44px) local}
+[data-look=letter] .kline{font:italic 400 24px/34px Georgia,serif}
+[data-look=letter] .editor textarea{background:#fbf3de;font:italic 17px/1.9 Georgia,serif}
+[data-look=letter] .petal{background:#fbf1d5;border-radius:1px;box-shadow:0 1px 3px rgba(90,55,15,.5);opacity:.85}
+[data-look=letter] .petal.rose{background:#8f1d22;border-radius:100% 0 100% 0}
+[data-look=letter] .kakera{display:none !important}
+
+/* ---------- tea room: the rose garden ---------- */
+:root[data-look=garden]{--bg:#0e221d;--side:#102a23;--raise:#173a31;--raise-2:#215043;--line:rgba(255,190,205,.22);--gold:#f3a9bb;--gold-hi:#ffc6d3}
+[data-look=garden] #app{--theme:335;background:
+  radial-gradient(520px 380px at 12% 100%,rgba(230,90,130,.22),transparent 70%),
+  radial-gradient(460px 340px at 96% 40%,rgba(230,90,130,.16),transparent 70%),
+  radial-gradient(circle,rgba(255,255,255,.09) 0 1px,transparent 2px) 0 0/22px 22px;font-family:Georgia,serif}
+[data-look=garden] #side{background:rgba(16,42,35,.94)}
+[data-look=garden] .btn.gold{color:#35101c}
+[data-look=garden] .page-title.banner{border-radius:26px 26px 0 0;min-height:260px;margin-bottom:34px;overflow:visible}
+[data-look=garden] .page-title.banner .drift{border-radius:26px 26px 0 0}
+[data-look=garden] .page-title.banner::before{border-color:rgba(255,198,211,.6);border-radius:20px 20px 4px 4px}
+[data-look=garden] .banner .trim{left:0;right:0;top:100%;height:16px;background:radial-gradient(circle at 16px 0,#f6dbe1 0 13px,transparent 14px) 0 0/32px 16px repeat-x}
+[data-look=garden] .banner h1{font-family:Georgia,serif;font-style:italic;font-weight:400}
+[data-look=garden] .moods{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:22px}
+[data-look=garden] .mood{aspect-ratio:1;border-radius:50%;border:5px solid #f6dbe1;box-shadow:0 0 0 2px #b9546f}
+[data-look=garden] .mood span{text-align:center;padding-bottom:20px;font:italic 17px Georgia,serif}
+[data-look=garden] .mixer{background:var(--raise);padding:24px;border-radius:24px;border:2px dashed rgba(255,198,211,.5);max-width:640px}
+[data-look=garden] .petal{background:linear-gradient(135deg,#ffe0e8,#e86d8e);opacity:.75}
+[data-look=garden] .moth{filter:hue-rotate(295deg) drop-shadow(0 0 6px rgba(255,160,190,.8))}
+[data-look=garden] .kakera{display:none !important}
+
+/* ---------- records: red truth and blue truth ---------- */
+:root[data-look=truth]{--bg:#050507;--side:#09090d;--raise:#101017;--raise-2:#1b1b26;--line:rgba(120,180,255,.22);--gold:#e8354a;--gold-hi:#ff6074}
+[data-look=truth] #app{--theme:355;background:
+  repeating-linear-gradient(transparent 0 3px,rgba(255,255,255,.028) 3px 4px),
+  radial-gradient(600px 400px at 0 100%,rgba(232,53,74,.26),transparent 70%),
+  radial-gradient(600px 400px at 100% 0,rgba(60,140,255,.26),transparent 70%)}
+[data-look=truth] #side{background:rgba(9,9,13,.95)}
+[data-look=truth] .btn.gold{color:#fff}
+[data-look=truth] .page-title.banner{border-radius:0;border-left:6px solid #e8354a;border-right:6px solid #4f9bff}
+[data-look=truth] .page-title.banner::before{display:none}
+[data-look=truth] .banner .drift-track>img{filter:grayscale(1) brightness(.75) sepia(1) hue-rotate(310deg) saturate(3)}
+[data-look=truth] .banner h1{color:#ff5a6e;text-shadow:0 0 18px rgba(255,40,70,.9)}
+[data-look=truth] .banner p{color:#8cc4ff !important}
+[data-look=truth] .banner .trim{left:-10%;width:120%;top:46%;height:3px;background:linear-gradient(90deg,transparent,#ff3b52 30%,#fff 50%,#4f9bff 70%,transparent);rotate:-7deg;box-shadow:0 0 14px #ff3b52;animation:slash 5s ease-in-out infinite}
+@keyframes slash{0%,100%{opacity:.2;transform:translateX(-6%)}50%{opacity:.9;transform:translateX(6%)}}
+[data-look=truth] .stat{border-radius:0;background:linear-gradient(135deg,rgba(232,53,74,.16),transparent);border:1px solid rgba(232,53,74,.65)}
+[data-look=truth] .stat:nth-child(even){background:linear-gradient(135deg,rgba(79,155,255,.18),transparent);border-color:rgba(79,155,255,.65)}
+[data-look=truth] .stat b{font:700 38px "Cascadia Mono",Consolas,monospace;color:#ff6074}
+[data-look=truth] .stat:nth-child(even) b{color:#77b5ff}
+[data-look=truth] .row{border-radius:0;border-bottom:1px solid var(--line)}
+[data-look=truth] .row .row-name{color:#ff8595}
+[data-look=truth] .row:nth-child(even) .row-name{color:#93c6ff}
+[data-look=truth] .petal{width:2px;height:calc(var(--s) * 2.4);border-radius:2px;background:linear-gradient(transparent,#4f9bff)}
+[data-look=truth] .petal.rose{background:linear-gradient(transparent,#ff3b52)}
+[data-look=truth] :is(.moth,.kakera){display:none !important}
+
+/* ---------- explore: the sea around the island ---------- */
+:root[data-look=sea]{--bg:#061727;--side:#082035;--raise:#0e3049;--raise-2:#164463;--line:rgba(150,220,255,.2);--gold:#7ed3ea;--gold-hi:#a8e8fa}
+[data-look=sea] #app{--theme:200;background:
+  radial-gradient(circle at 50% 100%,transparent 30px,rgba(130,200,240,.09) 31px 34px,transparent 35px) 0 0/80px 40px,
+  linear-gradient(transparent 40%,rgba(20,100,150,.35))}
+[data-look=sea] #side{background:rgba(8,32,53,.94)}
+[data-look=sea] .btn.gold{color:#05222c}
+[data-look=sea] .page-title.banner{border-radius:18px 18px 50% 50%/18px 18px 46px 46px}
+[data-look=sea] .page-title.banner::before{display:none}
+[data-look=sea] .doors{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:26px}
+[data-look=sea] .door .char-in{border-radius:50%;border:8px solid #b9904a;align-items:center;justify-content:center;box-shadow:inset 0 0 40px 10px rgba(0,20,40,.8),0 0 0 3px #6d5228}
+[data-look=sea] .petal{background:none;border:1px solid rgba(180,235,255,.8);border-radius:50%;animation-direction:reverse}
+[data-look=sea] :is(.moth,.kakera){display:none !important}
+
+/* ---------- search: the witch's star sea ---------- */
+:root[data-look=stars]{--bg:#0e0820;--side:#140c2b;--raise:#211540;--raise-2:#32215c;--line:rgba(200,170,255,.22);--gold:#c5a3ff;--gold-hi:#dcc4ff}
+[data-look=stars] #app{--theme:268;background:
+  radial-gradient(circle,#fff 0 1px,transparent 2px) 0 0/97px 89px,
+  radial-gradient(circle,rgba(200,180,255,.8) 0 1px,transparent 2px) 40px 30px/61px 71px,
+  radial-gradient(700px 420px at 75% 10%,rgba(130,80,230,.35),transparent 70%)}
+[data-look=stars] #side{background:rgba(20,12,43,.94)}
+[data-look=stars] .btn.gold{color:#1c0d3a}
+[data-look=stars] .petal{width:var(--s);height:var(--s);border-radius:0;background:#e8dcff;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+[data-look=stars] .moth{filter:hue-rotate(225deg) drop-shadow(0 0 8px #b48cff)}
+
+/* ---------- library and song lists: the old bookshelves ---------- */
+:root[data-look=books]{--bg:#1b110a;--side:#23170d;--raise:#34210f;--raise-2:#4a3018;--line:rgba(240,200,130,.22)}
+[data-look=books] #app{--theme:30;background:repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 3px,transparent 3px 58px,rgba(255,200,120,.045) 58px 61px,transparent 61px 130px)}
+[data-look=books] #side{background:rgba(35,23,13,.95)}
+[data-look=books] :is(.page-title,.page-head).banner{border-radius:6px;border-bottom:14px solid #5a3a1c}
+[data-look=books] .grid .song-art .char-in{border-radius:2px 9px 9px 2px;border-left:11px solid #7a2a22;box-shadow:inset 3px 0 0 #e3bd62,6px 8px 16px rgba(0,0,0,.55)}
+[data-look=books] .grid .song:nth-child(3n+2) .char-in{border-left-color:#23476b}
+[data-look=books] .grid .song:nth-child(3n) .char-in{border-left-color:#2f5b3a}
+[data-look=books] .rows .row{border-radius:0;border-bottom:1px solid var(--line)}
+[data-look=books] .petal{background:#f3e3bd;border-radius:1px;width:var(--s);height:calc(var(--s) * 1.3);opacity:.45}
+[data-look=books] :is(.moth,.kakera){display:none !important}
+
+/* ---------- pieces that assume a dark page, redone for the two daylight looks ---------- */
+:is([data-look=museum],[data-look=letter]) :is(.chip.on,.play-main){color:#fdf8ec}
+:is([data-look=museum],[data-look=letter]) #toast{color:#fdf8ec}
+:is([data-look=museum],[data-look=letter]) .btn:not(.gold){background:rgba(70,45,15,.11)}
+:is([data-look=museum],[data-look=letter]) .btn.gold{color:#fdf6e4}
+:is([data-look=museum],[data-look=letter]) .banner .btn:not(.gold){background:rgba(10,8,14,.65)}
+:is([data-look=museum],[data-look=letter]) .ctl:hover{background:rgba(70,45,15,.1)}
+:is([data-look=museum],[data-look=letter]) input[type=range]{background:linear-gradient(90deg,var(--fill,var(--text)) var(--p),rgba(60,40,20,.22) var(--p))}
+:is([data-look=museum],[data-look=letter]) input[type=range]::-webkit-slider-thumb{background:#3a2a18}
+:is([data-look=museum],[data-look=letter]) ::-webkit-scrollbar-thumb{background:rgba(70,45,15,.3)}
+:is([data-look=museum],[data-look=letter]) #brand{color:#6b4a12}
+:is([data-look=museum],[data-look=letter]) #side .nav.on svg,:is([data-look=museum],[data-look=letter]) #tabs .nav.on{color:#8c2f18}
+:is([data-look=museum],[data-look=letter]) .name-band{display:none}
+
+/* ---------- smaller screens ---------- */
+@media (max-width:820px){
+  [data-look=velvet] .page-title.banner{border-radius:110px 110px 12px 12px}
+  [data-look=velvet] .page-title.banner::before{border-radius:104px 104px 8px 8px}
+  [data-look=museum] .page-title.banner{border-width:8px}
+  [data-look=museum] .masonry{columns:2;column-gap:14px}
+  [data-look=museum] .masonry .pic{margin-bottom:14px}
+  [data-look=museum] .masonry .pic .char-in{padding:6px 6px 16px}
+  [data-look=letter] .banner .trim{width:54px;height:54px;right:14px;bottom:14px}
+  [data-look=letter] .words-main{padding:16px 12px}
+  [data-look=garden] .moods{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  [data-look=sea] .doors{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  [data-look=sea] .door .char-in{border-width:5px}
+}
+[data-look=garden] .banner::after{border-radius:26px 26px 0 0}
