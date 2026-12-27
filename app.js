@@ -39,6 +39,7 @@ const SEATS = [
   { id: 'sayo', name: 'Sayo', hue: 145 },
   { id: 'family', name: 'The Ushiromiya Family', hue: 214 },
 ];
+const SCENES = ['Rose Garden', 'Grey Sea', 'The Last Game', 'Endless Library', 'The Night Hall', 'Rain Window', 'Golden Road', 'Crystal Sea'];
 const seatById = (id) => SEATS.find((s) => s.id === id);
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
@@ -83,18 +84,13 @@ function toast(msg) {
   const el = $('#toast'); el.textContent = msg; el.classList.add('on');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
 }
-function sigil(seat) {
-  const letter = esc(seat.name.replace('The ', '')[0]);
-  return `<svg class="sigil" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="1"><circle cx="50" cy="50" r="38"/><path d="M50 10 90 50 50 90 10 50zM22 22h56v56H22z" opacity=".55"/></g><text x="50" y="62" text-anchor="middle" font-family="Georgia,serif" font-size="34" fill="currentColor">${letter}</text></svg>`;
-}
 function seatArt(seat) {
-  const url = JB.portraits[seat.id];
-  return `<span class="art" style="--h:${seat.hue}">${url ? `<img src="${url}" alt="">` : sigil(seat)}</span>`;
+  return `<span class="art" style="--h:${seat.hue}"><img src="${JB.portraits[seat.id] || `art/emblem-${seat.id}.jpg`}" alt=""></span>`;
 }
-/* the picture shown for a song: its playlist's picture if you set one, else the record crest */
+/* the picture shown for a song: the emblem (or your picture) of a playlist it is in, else the record crest */
 function seatOfTrack(id) {
-  if (JB.contextSeat && JB.portraits[JB.contextSeat] && listOf(JB.contextSeat).includes(id)) return seatById(JB.contextSeat);
-  return SEATS.find((s) => JB.portraits[s.id] && listOf(s.id).includes(id)) || null;
+  if (JB.contextSeat && listOf(JB.contextSeat).includes(id)) return seatById(JB.contextSeat);
+  return SEATS.find((s) => listOf(s.id).includes(id)) || null;
 }
 function trackArt(id) {
   const s = id && seatOfTrack(id);
@@ -163,8 +159,8 @@ const VIEWS = {
         <div class="actions">
           <button class="btn gold" data-act="playSeat" ${ids.length ? '' : 'disabled'}>${ICONS.play}<span>Play</span></button>
           <button class="btn" data-act="pick">${ICONS.add}<span>Choose songs</span></button>
-          <button class="btn" data-act="portrait">${ICONS.image}<span>${JB.portraits[s.id] ? 'Change picture' : 'Add your picture'}</span></button>
-          ${JB.portraits[s.id] ? '<button class="btn quiet" data-act="unportrait">Remove picture</button>' : ''}
+          <button class="btn" data-act="portrait">${ICONS.image}<span>${JB.portraits[s.id] ? 'Change picture' : 'Use your own picture'}</span></button>
+          ${JB.portraits[s.id] ? '<button class="btn quiet" data-act="unportrait">Back to the emblem</button>' : ''}
         </div>
       </div>
     </header>
@@ -175,7 +171,8 @@ const VIEWS = {
     const all = JB.fragments.slice().reverse();
     return `
     <header class="page-head"><h1>Fragments</h1>${all.length ? '<button class="btn quiet" data-act="clearFragments">Clear all</button>' : ''}</header>
-    <p class="hero-sub">Each shard is a moment you listened. Tap one to hear that song again.</p>
+    <p class="hero-sub">Each shard holds a scene from a moment you listened. Tap one to open it.</p>
+    ${sceneStrip()}
     ${all.length ? `<div class="shards">${all.map(shardHTML).join('')}</div>` : emptyNote('No fragments yet. Listen to a song for half a minute to gather the first one.')}`;
   },
 
@@ -206,14 +203,30 @@ const VIEWS = {
   },
 };
 
+const sceneOf = (f) => (Number.isInteger(f.scene) ? f.scene : f.at % SCENES.length);
+const dayOf = (at) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
 function shardHTML(f) {
-  const seat = f.seat && seatById(f.seat);
   const n = f.at % 1000;
-  const when = new Date(f.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  return `<button class="shard" data-act="shard" data-id="${f.id}" style="--h:${seat ? seat.hue : 190 + (n % 140)};--r:${(n % 13) - 6}deg;--d:${-(n % 50) / 10}s">
-    <span class="shard-glass"></span>
-    <span class="shard-name">${esc(f.name)}</span><span class="shard-when">${when}</span>
+  return `<button class="shard" data-act="shard" data-at="${f.at}" style="--r:${(n % 9) - 4}deg;--d:${-(n % 50) / 10}s">
+    <span class="shard-glass"><img src="art/scene-${sceneOf(f) + 1}.jpg" alt="${SCENES[sceneOf(f)]}"></span>
+    <span class="shard-name">${esc(f.name)}</span><span class="shard-when">${dayOf(f.at)}</span>
   </button>`;
+}
+function sceneStrip() {
+  const found = new Set(JB.fragments.map(sceneOf));
+  return `<p class="hero-sub">${found.size} of ${SCENES.length} scenes found</p>
+    <div class="scenes">${SCENES.map((name, i) => found.has(i)
+      ? `<button class="scene" data-act="scene" data-i="${i}" title="${name}"><img src="art/scene-${i + 1}.jpg" alt="${name}"></button>`
+      : '<span class="scene locked" title="Not found yet">?</span>').join('')}</div>`;
+}
+function openFragment(f) {
+  const seat = f.seat && seatById(f.seat);
+  openSheet(SCENES[sceneOf(f)], () => `
+    <img class="scene-big" src="art/scene-${sceneOf(f) + 1}.jpg" alt="">
+    <p class="scene-song">${esc(f.name)}</p>
+    <p class="scene-info">Heard on ${dayOf(f.at)}${seat ? ' · ' + seat.name : ''}</p>
+    <button class="btn gold scene-play" data-act="replay" data-id="${f.id}">${ICONS.play}<span>Play again</span></button>`);
 }
 function libraryRows() {
   const q = JB.search.toLowerCase();
@@ -344,10 +357,13 @@ function gather() {
   if (!t) return;
   JB.gathered = true;
   const seat = JB.contextSeat || (SEATS.find((s) => listOf(s.id).includes(t.id)) || {}).id || null;
-  JB.fragments.push({ id: t.id, name: t.name, seat, at: Date.now() });
+  const counts = SCENES.map((_, i) => JB.fragments.filter((f) => sceneOf(f) === i).length);
+  const rare = counts.map((c, i) => (c === Math.min(...counts) ? i : -1)).filter((i) => i >= 0);
+  const scene = rare[Math.floor(Math.random() * rare.length)];
+  JB.fragments.push({ id: t.id, name: t.name, seat, scene, at: Date.now() });
   JB.fragments = JB.fragments.slice(-120);
   save('jbFragments', JB.fragments);
-  toast('A fragment has been gathered');
+  toast('Fragment gathered: ' + SCENES[scene]);
 }
 
 function setMediaInfo(t) {
@@ -460,7 +476,9 @@ const ACTIONS = {
   pick: () => songPicker(JB.seat),
   portrait: () => { pendingSeat = JB.seat; $('#imgInput').click(); },
   unportrait: () => removePortrait(JB.seat),
-  shard: (d) => { if (byId(d.id)) play(d.id, ''); else toast('That song is no longer in your library'); },
+  shard: (d) => { const f = JB.fragments.find((x) => x.at === +d.at); if (f) openFragment(f); },
+  scene: (d) => { const f = JB.fragments.filter((x) => sceneOf(x) === +d.i).pop(); if (f) openFragment(f); },
+  replay: (d) => { closeSheet(); if (byId(d.id)) play(d.id, ''); else toast('That song is no longer in your library'); },
   clearFragments: () => openSheet('Clear all fragments?', () => '<button class="item danger" data-act="reallyClear">Yes, clear them</button><button class="item" data-act="closeSheet">Keep them</button>'),
   reallyClear: () => { JB.fragments = []; save('jbFragments', []); closeSheet(); render(); },
   sleep: () => {
