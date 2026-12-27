@@ -81,7 +81,7 @@ svg{display:block}
 .addbtn:hover{background:var(--bg-press);border-color:var(--accent)}
 .shufflebtn{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:4px;background:var(--bg-highlight);
   border:1px solid var(--line);font-size:12.5px;font-weight:700;margin:0 4px;color:var(--text);letter-spacing:.3px}
-.shufflebtn svg{width:22px;height:22px;flex-shrink:0;border-radius:50%}
+.shufflebtn svg,.shufflebtn img.battler-ico{width:22px;height:22px;flex-shrink:0;border-radius:50%;object-fit:cover}
 .shufflebtn:hover{background:var(--bg-press);border-color:var(--accent);color:var(--accent)}
 
 .track-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px;min-height:0;padding-bottom:6px}
@@ -147,6 +147,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;bac
 .np-controls{display:flex;align-items:center;gap:22px;margin-top:22px}
 .np-c{width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--text-sub);border-radius:50%}
 .np-c svg{width:19px;height:19px}
+.np-c img.battler-ico{width:19px;height:19px;border-radius:50%;object-fit:cover}
 .np-c:hover{color:var(--accent)}
 .np-c.on{color:var(--truth-red)}
 .np-c.on svg{filter:drop-shadow(0 0 5px rgba(210,49,74,.6))}
@@ -154,7 +155,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;bac
 .np-c.big svg{width:24px;height:24px}
 .np-c.big:hover{transform:scale(1.05);background:var(--accent-hover)}
 .np-c.battler{border:1px solid var(--line);border-radius:50%}
-.np-c.battler svg{width:28px;height:28px}
+.np-c.battler svg,.np-c.battler img.battler-ico{width:28px;height:28px;border-radius:50%;object-fit:cover}
 .np-c.battler.on{border-color:var(--truth-red);box-shadow:0 0 8px rgba(210,49,74,.35)}
 
 .np-vol{display:flex;align-items:center;gap:8px;margin-top:28px;width:100%;max-width:220px}
