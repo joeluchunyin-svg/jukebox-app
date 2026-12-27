@@ -10,7 +10,7 @@ function rail(title, inner, cls, more) {
     </header><div class="rail ${cls || ''}" id="${id}">${inner}</div></section>`;
 }
 const more = (go, text = 'Show all') => `<a class="link" href="#${go}">${text}</a>`;
-const head = (title, sub, extra) => `<header class="page-title banner">${drift(bannerSet(), 70)}<div class="banner-text"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra || ''}</header>`;
+const head = (title, sub, extra) => `<header class="page-title banner">${drift(bannerSet(), 70)}<i class="trim" aria-hidden="true"></i><div class="banner-text"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra || ''}</header>`;
 
 function songCard(id) {
   const t = byId(id);
@@ -40,6 +40,8 @@ function episodeCard(e) {
     <strong>Episode ${e.n}</strong><small>${e.name}</small>
   </a>`;
 }
+/* opens an image search in the browser; what you like, you copy and paste back in here */
+const findFanart = (who) => `<a class="btn quiet" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?tbm=isch&safe=active&q=${encodeURIComponent(`umineko ${who && who !== 'family' ? castById(who).name : 'ushiromiya'} fanart color`)}">Find fanart</a>`;
 let shown = [];
 /* a picture you can open full screen; "shown" is the set you can flip through */
 function picTile(img) {
@@ -77,7 +79,7 @@ const rows = (ids, key) => `<ol class="rows">${ids.map((id, i) => rowHTML(id, i,
 function listPage(key, extra) {
   const ids = songsOf(key);
   return `
-  <header class="page-head banner">${drift(bannerSet(), 70)}<span class="page-cover">${listCover(key)}</span><div><h1>${esc(nameOf(key))}</h1><p>${plural(ids.length, 'song')}</p></div></header>
+  <header class="page-head banner">${drift(bannerSet(), 70)}<i class="trim" aria-hidden="true"></i><span class="page-cover">${listCover(key)}</span><div><h1>${esc(nameOf(key))}</h1><p>${plural(ids.length, 'song')}</p></div></header>
   <div class="page-actions">
     <button class="btn gold" data-act="playKey" data-key="${key}" ${ids.length ? '' : 'disabled'}>${ICONS.play}<span>Play</span></button>
     <button class="ctl ${JB.shuffle ? 'active' : ''}" data-act="shuffle" title="Shuffle">${ICONS.shuffle}</button>
@@ -231,6 +233,8 @@ const VIEWS = {
           <button class="btn gold" data-act="theme" data-id="${c.id}">${JB.star === c.id ? 'Your theme' : 'Make my theme'}</button>
           ${src && JB.current ? `<button class="btn" data-act="setCover" data-id="${JB.current}" data-cast="${c.id}">Use as song cover</button>` : ''}
           <button class="btn quiet" data-act="portrait" data-id="${c.id}">Change picture</button>
+          <button class="btn quiet" data-act="pastePicture">Paste picture</button>
+          ${findFanart(c.id)}
         </div>
       </div>
     </section>
@@ -247,7 +251,7 @@ const VIEWS = {
     const art = pictures({ ep: e.n });
     const step = (n, text) => (EPISODES[n - 1] ? `<a class="btn" href="#ep-${n}">${text}</a>` : '');
     return `${head(e.name, `Episode ${e.n}`, `<div class="actions flush">${step(e.n - 1, 'Previous')}${step(e.n + 1, 'Next')}</div>`)}
-    ${art.length ? `<div class="masonry">${art.map(picTile).join('')}</div>` : emptyNote('No art for this episode on this device yet.')}`;
+    ${art.length ? `<div class="masonry">${art.map(picTile).join('')}</div>` : emptyNote('No art for this episode on this device yet. <button class="link" data-act="pictures">Load an art pack</button>')}`;
   },
 
   gallery() {
@@ -255,7 +259,7 @@ const VIEWS = {
     const fanOnly = JB.arg === 'fanart';
     const art = fanOnly ? ART.images.filter((i) => i.fan) : pictures(who ? { who } : {});
     const added = ART.images.some((i) => i.fan && i.url.startsWith('blob:'));
-    return `${head('Gallery', plural(art.length, 'picture'), `<div class="actions flush"><button class="btn" data-act="pictures">${ICONS.add}<span>Add fanart</span></button>${JB.wall ? '<button class="btn quiet" data-act="noWall">Clear wallpaper</button>' : ''}${added ? '<button class="btn quiet" data-act="dropFanart">Remove added</button>' : ''}</div>`)}
+    return `${head('Gallery', plural(art.length, 'picture'), `<div class="actions flush"><button class="btn" data-act="pictures">${ICONS.add}<span>Add fanart</span></button><button class="btn" data-act="pastePicture">Paste picture</button>${findFanart(who)}${JB.wall ? '<button class="btn quiet" data-act="noWall">Clear wallpaper</button>' : ''}${added ? '<button class="btn quiet" data-act="dropFanart">Remove added</button>' : ''}</div>`)}
     <div class="chips"><a class="chip ${who || fanOnly ? '' : 'on'}" href="#gallery">All</a><a class="chip ${fanOnly ? 'on' : ''}" href="#gallery-fanart">Fanart</a>${CAST.map((c) => `<a class="chip ${who === c.id ? 'on' : ''}" href="#gallery-${c.id}">${esc(c.name)}</a>`).join('')}</div>
     ${art.length ? `<div class="masonry">${art.map(picTile).join('')}</div>` : emptyNote(fanOnly ? 'No fanart yet. Press Add fanart, or save pictures into the fanart folder and reload.' : 'Nothing for this character yet.')}`;
   },
@@ -339,11 +343,21 @@ function searchResults() {
 const PAGES = [['home', 'Home', 'home'], ['cast', 'Cast', 'cast'], ['episodes', 'Episodes', 'book'], ['gallery', 'Gallery', 'gallery'],
   ['words', 'Transcripts', 'words'], ['tea', 'Tea room', 'cup'], ['records', 'Records', 'chart']];
 const PARENT = { who: 'cast', ep: 'episodes' };
+/* which room of themes.css each page lives in */
+const LOOKS = { home: 'home', explore: 'sea', search: 'stars', cast: 'velvet', who: 'velvet', episodes: 'chess', ep: 'chess',
+  gallery: 'museum', words: 'letter', tea: 'garden', records: 'truth', library: 'books', liked: 'books', all: 'books', pl: 'books' };
+function paintLook() {
+  document.documentElement.dataset.look = LOOKS[JB.view] || 'home';
+  /* a character page takes that character's colour */
+  if (JB.view === 'who') $('#app').style.setProperty('--theme', (castById(JB.arg) || CAST[0]).hue);
+  else $('#app').style.removeProperty('--theme');
+}
 
 function render() {
   const view = $('#view');
   const scroll = view.scrollTop;
   shown = []; railId = 0;
+  paintLook();
   view.innerHTML = VIEWS[JB.view]();
   view.scrollTop = scroll;
   const wall = imageByFile(JB.wall) || (JB.wall.startsWith('scene-') ? { url: `art/${JB.wall}.jpg` } : null);
@@ -409,6 +423,7 @@ function closeBox() { $('#box').classList.remove('on'); }
 function boxStep(dir) { boxAt = (boxAt + dir + boxList.length) % boxList.length; paintBox(); }
 
 Object.assign(ACTIONS, {
+  pastePicture,
   dropFanart: () => openSheet('Remove the fanart you added?', () => '<button class="item danger" data-act="reallyDropFanart">Yes, remove it</button><button class="item" data-act="closeSheet">Keep it</button>'),
   reallyDropFanart: removeFanart,
   scroll: (d) => { const el = $('#' + d.rail); el.scrollBy({ left: +d.dir * el.clientWidth * 0.85, behavior: 'smooth' }); },
@@ -519,6 +534,10 @@ async function init() {
     if (f && pendingCast) setPortrait(pendingCast, f).then(render).catch(() => toast('That picture could not be opened'));
     e.target.value = '';
   };
+  document.addEventListener('paste', (e) => {
+    const pics = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (pics.length) { e.preventDefault(); addPasted(pics); }
+  });
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files.length) takeFiles([...e.dataTransfer.files]); });
 
