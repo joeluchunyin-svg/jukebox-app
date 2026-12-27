@@ -1,6 +1,6 @@
 /* Jukebox PWA — service worker: caches the app shell + default tracks so the app
    works fully offline after the first load (or once installed). */
-const CACHE = 'jukebox-v6';
+const CACHE = 'jukebox-v7';
 const ASSETS = [
   './',
   'index.html',
@@ -14,6 +14,22 @@ const ASSETS = [
   'icons/icon-192-maskable.png',
   'icons/icon-512-maskable.png',
   'art/beatrice.jpg',
+  'art/emblem-beatrice.jpg',
+  'art/emblem-battler.jpg',
+  'art/emblem-bernkastel.jpg',
+  'art/emblem-lambdadelta.jpg',
+  'art/emblem-featherine.jpg',
+  'art/emblem-ange.jpg',
+  'art/emblem-sayo.jpg',
+  'art/emblem-family.jpg',
+  'art/scene-1.jpg',
+  'art/scene-2.jpg',
+  'art/scene-3.jpg',
+  'art/scene-4.jpg',
+  'art/scene-5.jpg',
+  'art/scene-6.jpg',
+  'art/scene-7.jpg',
+  'art/scene-8.jpg',
   'art/battler-face.jpg',
   'tracks/def-1.ogg',
   'tracks/def-2.ogg',
