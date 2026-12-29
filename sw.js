@@ -1,6 +1,6 @@
 /* Jukebox PWA — service worker: caches the app shell + default tracks so the app
    works fully offline after the first load (or once installed). */
-const CACHE = 'jukebox-v19';
+const CACHE = 'jukebox-v20';
 const FONTS = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Figtree:wght@400..800&display=swap';
 /* the private art folder only exists in the copy on your own computer */
 async function cacheCast(cache) {
@@ -21,21 +21,22 @@ async function cacheFonts(cache) {
 const ASSETS = [
   './',
   'index.html',
-  'styles.css?v=19',
-  'app.js?v=19',
-  'player.js?v=19',
-  'library.js?v=19',
-  'stage.js?v=19',
-  'player.css?v=19',
-  'hosts.js?v=19',
-  'hosts.css?v=19',
-  'home.js?v=19',
-  'home.css?v=19',
-  'pages.js?v=19',
-  'fx.js?v=19',
-  'fx.css?v=19',
-  'themes.css?v=19',
-  'art.js?v=19',
+  'styles.css?v=20',
+  'app.js?v=20',
+  'player.js?v=20',
+  'library.js?v=20',
+  'stage.js?v=20',
+  'player.css?v=20',
+  'hosts.js?v=20',
+  'hosts.css?v=20',
+  'phone.css?v=20',
+  'home.js?v=20',
+  'home.css?v=20',
+  'pages.js?v=20',
+  'fx.js?v=20',
+  'fx.css?v=20',
+  'themes.css?v=20',
+  'art.js?v=20',
   'manifest.json',
   'tracks-meta.json',
   'icons/icon-192.png',
