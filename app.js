@@ -66,14 +66,14 @@ const JB = {
   shuffle: !!settings.shuffle, repeat: settings.repeat === true ? 'one' : settings.repeat === '' ? '' : settings.repeat || 'all', vol: settings.vol ?? 1,
   sort: settings.sort || 'added',
   liked: load('jbLiked', []), playlists: load('jbPlaylists', []), recent: load('jbRecent', []), places: load('jbPlaces', []),
-  covers: load('jbCovers', {}), star: load('jbStar', 'beatrice'), wall: load('jbWall', ''), info: load('jbInfo', {}),
+  covers: load('jbCovers', {}), dealt: load('jbDealt', {}), star: load('jbStar', 'beatrice'), wall: load('jbWall', ''), info: load('jbInfo', {}),
   words: load('jbWords', {}), stats: load('jbStats', {}), days: load('jbDays', {}), feel: load('jbFeel', {}), mix: load('jbMix', {}),
   view: 'home', arg: '', search: '', sleepAt: 0, failures: 0, ready: false, lastTime: 0, heard: 0, counted: false, unsaved: 0,
 };
 const REPEAT = { '': 'Repeat is off (R)', all: 'Repeating the list (R)', one: 'Repeating this song (R)' };
 
 /* all artwork: pack pictures (from the local copy or an imported zip) and your own portrait choices */
-const ART = { portraits: {}, images: [], episodes: {}, mine: {} };
+const ART = { portraits: {}, images: [], covers: [], episodes: {}, mine: {} };
 
 const byId = (id) => JB.tracks.find((t) => t.id === id);
 const known = (ids) => (ids || []).filter((id) => byId(id));
@@ -122,14 +122,33 @@ function coverChoice(id) {
   const c = JB.covers[id];
   if (!c) return null;
   if (castById(c) && portraitOf(c)) return { url: portraitOf(c), cast: castById(c) };
-  const img = imageByFile(c);
-  return img ? { url: img.url, cast: castById(img.who[0]) } : null;
+  const img = coverByFile(c) || imageByFile(c);
+  return img ? coverFrom(img) : null;
+}
+const coverByFile = (f) => ART.covers.find((i) => i.f === f);
+const coverFrom = (i) => ({ url: i.url, cast: castById(i.who[0]), name: i.n || (i.ep ? `Episode ${i.ep}` : ''), hue: i.h, f: i.f });
+/* Every song gets a manga picture no other song has. The choice is remembered, so adding or
+   removing songs never shuffles the others; pictures only repeat once all of them are used. */
+function autoCover(id, other) {
+  if (!ART.covers.length) return null;
+  const now = coverByFile(JB.dealt[id]);
+  if (now && !other) return now;
+  const used = new Map();
+  JB.tracks.forEach((t) => { const f = JB.covers[t.id] || JB.dealt[t.id]; if (f) used.set(f, (used.get(f) || 0) + 1); });
+  const least = Math.min(...ART.covers.map((c) => used.get(c.f) || 0));
+  const free = ART.covers.filter((c) => (used.get(c.f) || 0) === least && c !== now);
+  const pick = (other ? free[Math.floor(Math.random() * free.length)] : free[0]) || ART.covers[0];
+  JB.dealt[id] = pick.f;
+  save('jbDealt', JB.dealt);
+  return pick;
 }
 function coverInfo(id) {
   const chosen = coverChoice(id);
   if (chosen) return chosen;
   const own = byId(id)?.art;
   if (own && JB.covers[id] !== 'cast') return { url: own, cast: null };
+  const dealt = autoCover(id);
+  if (dealt) return coverFrom(dealt);
   const list = withPictures();
   if (!list.length) return { url: sceneFor(id), cast: null };
   const c = list[Math.max(0, JB.tracks.findIndex((t) => t.id === id)) % list.length];
@@ -137,7 +156,7 @@ function coverInfo(id) {
 }
 const artSrc = (id) => (id ? coverInfo(id).url : 'icons/icon-512.png');
 const cover = (id) => `<img class="cover" src="${artSrc(id)}" alt="" loading="lazy">`;
-const subOf = (t) => t.artist || coverInfo(t.id).cast?.name || (t.def ? 'Golden Board' : 'Unknown artist');
+const subOf = (t) => t.artist || coverInfo(t.id).cast?.name || coverInfo(t.id).name || (t.def ? 'Golden Board' : 'Unknown artist');
 
 /* ---------- storage ---------- */
 let dbPromise;
@@ -161,6 +180,7 @@ function useManifest(m, urlFor) {
   ART.portraits = {};
   Object.entries(m.portraits || {}).forEach(([k, f]) => { const u = urlFor(f); if (u) ART.portraits[k] = u; });
   ART.images = (m.images || []).map((i) => ({ ...i, url: urlFor(i.f) })).filter((i) => i.url);
+  ART.covers = (m.covers || []).map((i) => ({ ...i, url: urlFor(i.f) })).filter((i) => i.url);
   ART.episodes = {};
   Object.entries(m.episodes || {}).forEach(([k, f]) => { const u = urlFor(f); if (u) ART.episodes[k] = u; });
 }
@@ -428,11 +448,13 @@ function songMenu(id) {
 }
 function coverMenu(id) {
   const pics = withPictures();
+  const tile = (value, url, name) => `<button class="${(JB.covers[id] || JB.dealt[id]) === value ? 'on' : ''}" data-act="setCover" data-id="${id}" data-cast="${esc(value)}" ${name ? '' : 'aria-label="Use this picture"'}><img src="${url}" alt="" loading="lazy">${name ? `<span>${name}</span>` : ''}</button>`;
   openSheet('Choose a cover', () => pics.length
-    ? `<div class="faces">${pics.map((c) => `<button class="${JB.covers[id] === c.id ? 'on' : ''}" data-act="setCover" data-id="${id}" data-cast="${c.id}"><img src="${portraitOf(c.id)}" alt=""><span>${c.name}</span></button>`).join('')}</div>
+    ? `${ART.covers.length ? `<button class="item" data-act="nextCover" data-id="${id}">${ICONS.shuffle}Surprise me with another picture</button>` : ''}
        ${byId(id)?.art ? `<button class="item" data-act="setCover" data-id="${id}" data-cast="">Use the song's own cover</button>` : ''}
-       <button class="item" data-act="setCover" data-id="${id}" data-cast="${byId(id)?.art ? 'cast' : ''}">Choose a character for me</button>
-       <button class="item" data-act="go" data-go="gallery">Pick from the gallery</button>`
+       <button class="item" data-act="go" data-go="gallery">${ICONS.gallery}Pick from the gallery</button>
+       ${ART.covers.length ? `<div class="faces squares">${ART.covers.map((c) => tile(c.f, c.url)).join('')}</div>` : ''}
+       <div class="faces">${pics.map((c) => tile(c.id, portraitOf(c.id), c.name)).join('')}</div>`
     : `<p class="empty">There are no character pictures on this device yet.</p><button class="item" data-act="pictures">Load an art pack</button>`);
 }
 function songPicker(listId) {
@@ -529,6 +551,7 @@ const ACTIONS = {
   menu: (d) => songMenu(d.id),
   coverMenu: (d) => coverMenu(d.id),
   setCover: (d) => { closeSheet(); setCover(d.id, d.cast); },
+  nextCover: (d) => { autoCover(d.id, true); setCover(d.id, byId(d.id)?.art ? 'cast' : ''); updateSheet(); },
   add: () => { closeSheet(); $('#audioInput').click(); },
   pictures: () => { closeSheet(); $('#picInput').click(); },
   portrait: (d) => { pendingCast = d.id; $('#imgInput').click(); },
