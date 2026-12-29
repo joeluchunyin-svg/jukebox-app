@@ -12,10 +12,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jukebox">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;display=swap" crossorigin="anonymous">
-<link rel="stylesheet" href="styles.css?v=14">
-<link rel="stylesheet" href="fx.css?v=14">
-<link rel="stylesheet" href="themes.css?v=14">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Figtree:wght@400..800&amp;display=swap" crossorigin="anonymous">
+<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="fx.css?v=15">
+<link rel="stylesheet" href="themes.css?v=15">
+<link rel="stylesheet" href="player.css?v=15">
 </head>
 <body>
 <div id="wall" aria-hidden="true"></div>
@@ -47,9 +48,9 @@
         <button class="ctl" id="pNext" title="Next (N)"></button>
         <button class="ctl desk" id="pRepeat" title="Repeat this song"></button>
       </div>
-      <div class="seek"><span id="pCur">0:00</span><input id="pSeek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="pDur">0:00</span></div>
+      <div class="seek"><span class="t-cur">0:00</span><span class="wave"><canvas></canvas><input class="seekbar" type="range" min="0" max="1000" value="0" aria-label="Seek"></span><span class="t-dur">0:00</span></div>
     </div>
-    <div class="p-right"><button class="ctl" id="pExpand" title="Queue and full screen"></button><span id="volIco"></span><input id="pVol" type="range" min="0" max="100" aria-label="Volume"></div>
+    <div class="p-right"><button class="ctl" id="pWords" data-act="panel" data-name="words" title="Transcript"></button><button class="ctl" id="pSound" data-act="sound" title="Equalizer and sound"></button><button class="ctl" id="pExpand" data-act="panel" data-name="queue" title="Up next"></button><button class="ctl" id="volIco" data-act="mute" title="Mute (M)"></button><input id="pVol" type="range" min="0" max="100" aria-label="Volume"></div>
   </footer>
 
   <nav id="tabs"></nav>
@@ -64,11 +65,16 @@
 <input id="picInput" type="file" accept="image/*,.zip" multiple hidden>
 <input id="imgInput" type="file" accept="image/*" hidden>
 <input id="wordsInput" type="file" accept=".txt,.lrc,text/plain" hidden>
+<input id="folderInput" type="file" webkitdirectory multiple hidden>
 <audio id="audio" preload="none"></audio>
+<audio id="audio2" preload="none"></audio>
 
-<script src="art.js?v=14"></script>
-<script src="app.js?v=14"></script>
-<script src="pages.js?v=14"></script>
-<script src="fx.js?v=14"></script>
+<script src="art.js?v=15"></script>
+<script src="app.js?v=15"></script>
+<script src="player.js?v=15"></script>
+<script src="library.js?v=15"></script>
+<script src="stage.js?v=15"></script>
+<script src="pages.js?v=15"></script>
+<script src="fx.js?v=15"></script>
 </body>
 </html>
