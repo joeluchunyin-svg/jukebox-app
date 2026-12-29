@@ -1,6 +1,6 @@
 /* Jukebox PWA — service worker: caches the app shell + default tracks so the app
    works fully offline after the first load (or once installed). */
-const CACHE = 'jukebox-v18';
+const CACHE = 'jukebox-v19';
 const FONTS = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Figtree:wght@400..800&display=swap';
 /* the private art folder only exists in the copy on your own computer */
 async function cacheCast(cache) {
@@ -8,7 +8,7 @@ async function cacheCast(cache) {
   if (!res.ok) return;
   await cache.put('cast/cast.json', res.clone());
   const m = await res.json();
-  const files = new Set([...Object.values(m.portraits), ...Object.values(m.episodes), ...m.images.map((i) => i.f)]);
+  const files = new Set([...Object.values(m.portraits), ...Object.values(m.episodes), ...m.images.map((i) => i.f), ...(m.covers || []).map((i) => i.f)]);
   await cache.addAll([...files].map((f) => 'cast/' + f));
 }
 /* keep the lettering available offline too */
@@ -21,21 +21,21 @@ async function cacheFonts(cache) {
 const ASSETS = [
   './',
   'index.html',
-  'styles.css?v=18',
-  'app.js?v=18',
-  'player.js?v=18',
-  'library.js?v=18',
-  'stage.js?v=18',
-  'player.css?v=18',
-  'hosts.js?v=18',
-  'hosts.css?v=18',
-  'home.js?v=18',
-  'home.css?v=18',
-  'pages.js?v=18',
-  'fx.js?v=18',
-  'fx.css?v=18',
-  'themes.css?v=18',
-  'art.js?v=18',
+  'styles.css?v=19',
+  'app.js?v=19',
+  'player.js?v=19',
+  'library.js?v=19',
+  'stage.js?v=19',
+  'player.css?v=19',
+  'hosts.js?v=19',
+  'hosts.css?v=19',
+  'home.js?v=19',
+  'home.css?v=19',
+  'pages.js?v=19',
+  'fx.js?v=19',
+  'fx.css?v=19',
+  'themes.css?v=19',
+  'art.js?v=19',
   'manifest.json',
   'tracks-meta.json',
   'icons/icon-192.png',
