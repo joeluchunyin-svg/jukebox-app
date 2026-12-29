@@ -308,11 +308,19 @@ function wireAudio() {
     }));
   });
   addEventListener('pagehide', saveNow);
+  addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
   if (!('mediaSession' in navigator)) return;
   const set = (name, fn) => { try { navigator.mediaSession.setActionHandler(name, fn); } catch (e) {} };
   set('play', toggle); set('pause', toggle);
   set('nexttrack', next); set('previoustrack', prev);
   set('seekto', (d) => { audio.currentTime = d.seekTime; });
+  /* keeps the lock screen's play button and progress bar right */
+  const tell = (e) => {
+    if (e.target !== audio || audio.measuring) return;
+    navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+    if (isFinite(audio.duration) && audio.duration > 0) { try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: audio.playbackRate || 1 }); } catch (err) {} }
+  };
+  decks.forEach((d) => ['play', 'pause', 'seeked', 'durationchange', 'ratechange'].forEach((n) => d.addEventListener(n, tell)));
 }
 /* pick up where you left off */
 function restoreNow() {
