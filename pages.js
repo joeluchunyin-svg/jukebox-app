@@ -14,7 +14,7 @@ const head = (title, sub, extra) => `<header class="page-title banner">${drift(b
 
 function songCard(id) {
   const t = byId(id);
-  return `<div class="song tilt" role="button" tabindex="0" data-act="play" data-id="${id}" data-ctx="" data-track="${id}" style="--h:${coverInfo(id).cast?.hue ?? 42}">
+  return `<div class="song tilt" role="button" tabindex="0" data-act="playOr" data-id="${id}" data-ctx="" data-track="${id}" style="--h:${coverInfo(id).cast?.hue ?? 42}">
     <div class="song-art"><div class="char-in">${cover(id)}<span class="shine"></span><span class="fab">${ICONS.play}</span></div>${flutter()}</div>
     <b>${esc(t.name)}</b><small>${esc(subOf(t))}</small>
   </div>`;
@@ -99,16 +99,11 @@ function listPage(key, extra, sub, none) {
 const LIB = [['library', 'Playlists'], ['all', 'Songs'], ['albums', 'Albums'], ['artists', 'Artists']];
 const libTabs = () => `<div class="chips lib-tabs">${LIB.map(([v, n]) => `<a class="chip ${JB.view === v ? 'on' : ''}" href="#${v}">${n}</a>`).join('')}</div>`;
 
-/* ---------- home: greeting and the lists you play most ---------- */
+/* ---------- home: the lists you play most ---------- */
 function tiles() {
-  const keys = [...new Set([...JB.places.filter((k) => songsOf(k).length), 'all', 'liked', ...liveMixes().map((k) => 'mix:' + k), ...playlistKeys()])].slice(0, 6);
+  const keys = [...new Set([...JB.places.filter((k) => !/^(recent|made)$/.test(k) && songsOf(k).length), 'all', 'liked', ...liveMixes().map((k) => 'mix:' + k), ...playlistKeys()])].slice(0, 6);
   return `<div class="tiles">${keys.map((k) => `<div class="tile"><a href="${hrefOf(k)}">${listCover(k)}<span class="t">${esc(nameOf(k))}</span></a><button class="go" data-act="playKey" data-key="${esc(k)}" title="Play ${esc(nameOf(k))}">${ICONS.play}</button></div>`).join('')}</div>`;
 }
-function greeting() {
-  const h = new Date().getHours();
-  return h < 5 ? 'Still awake?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-}
-
 /* ---------- home banner ---------- */
 function heroCast() {
   const list = withPictures();
@@ -209,24 +204,24 @@ const VIEWS = {
   home() {
     const c = heroCast();
     heroShown = c.id;
-    const recent = known(JB.recent).slice(0, 12);
     const art = shuffled(pictures().filter((i) => !i.wide)).slice(0, 14);
     const mixes = liveMixes(), discs = albums();
     return `
-    <div class="hello"><h1>${greeting()}</h1><button class="btn" data-act="addMenu">${ICONS.add}<span>Add music</span></button></div>
-    ${tiles()}
     <section class="hero" style="--h:${c.hue}">${heroInner(c)}</section>
-    ${mixes.length ? rail('Made for you', mixes.map((k) => listCard('mix:' + k, MIXES[k][1])).join(''), '') : ''}
-    ${rail(recent.length ? 'Recently played' : 'Your songs', (recent.length ? recent : songsOf('all').slice(0, 14)).map(songCard).join(''), '', more('all', 'All songs'))}
+    ${quickPicks()}
     ${filmStrips()}
+    ${rail('The cast', CAST.map(castCard).join(''), '', more('cast'))}
+    <div class="workshop">${board()}${maker()}</div>
+    <section class="shelf"><header class="shelf-head"><h2>Your lists</h2><div class="shelf-tools"><button class="btn small" data-act="newList">${ICONS.add}<span>New playlist</span></button>${more('library', 'Open library')}</div></header>${tiles()}</section>
+    ${mixes.length ? rail('Made for you', mixes.map((k) => listCard('mix:' + k, MIXES[k][1])).join(''), '') : ''}
+    ${panelWall()}
     ${discs.length ? rail('Albums', discs.slice(0, 16).map(([k, l]) => listCard('album:' + k, albumBy(l))).join(''), '', more('albums')) : ''}
     ${artists().length > 1 ? rail('Artists', artists().slice(0, 16).map(([k]) => listCard('artist:' + k)).join(''), '', more('artists')) : ''}
-    ${rail('The cast', CAST.map(castCard).join(''), '', more('cast'))}
-    ${panelWall()}
-    ${rail('Tea room', MOODS.map((m, i) => `<button class="mood" data-act="mood" data-i="${i}" style="background-image:url(art/scene-${m.scene}.jpg)"><span>${m.name}</span></button>`).join(''), '', more('tea', 'Open'))}
-    ${feature('One board', 'Eight games', 0)}
     ${rail('Episodes', EPISODES.map(episodeCard).join(''), '', more('episodes'))}
-    ${rail('From the gallery', art.map(picTile).join(''), 'picrail', more('gallery'))}`;
+    ${feature('One board', 'Eight games', 0)}
+    ${rail('Tea room', MOODS.map((m, i) => `<button class="mood" data-act="mood" data-i="${i}" style="background-image:url(art/scene-${m.scene}.jpg)"><span>${m.name}</span></button>`).join(''), '', more('tea', 'Open'))}
+    ${rail('From the gallery', art.map(picTile).join(''), 'picrail', more('gallery'))}
+    ${filmStrips(1)}`;
   },
 
   explore() {
@@ -404,6 +399,13 @@ function paintLook() {
   else $('#app').style.removeProperty('--theme');
 }
 
+const navLinks = (list) => list.map(([v, label, icon]) => `<a class="nav ${(PARENT[JB.view] || JB.view) === v ? 'on' : ''}" href="#${v}">${ICONS[icon]}<span>${label}</span></a>`).join('');
+function paintSide() {
+  const listHere = JB.view === 'pl' ? 'pl:' + JB.arg : JB.view;
+  $('#side').innerHTML = `${navLinks(PAGES)}
+    <header class="side-head"><h3>Playlists</h3><button class="ctl" data-act="newList" title="New playlist">${ICONS.add}</button></header>
+    ${[...playlistKeys(), 'all'].map((k) => `<a class="lib-item ${k === listHere ? 'on' : ''}" href="#${k.replace(':', '-')}">${listCover(k)}<span class="row-text"><span class="row-name">${esc(nameOf(k))}</span><span class="row-sub">${plural(songsOf(k).length, 'song')}</span></span></a>`).join('')}`;
+}
 function render() {
   const view = $('#view');
   const scroll = view.scrollTop;
@@ -435,15 +437,10 @@ function render() {
     };
   });
 
-  const here = PARENT[JB.view] || JB.view;
-  const nav = (list) => list.map(([v, label, icon]) => `<a class="nav ${here === v ? 'on' : ''}" href="#${v}">${ICONS[icon]}<span>${label}</span></a>`).join('');
-  $('#tabs').innerHTML = nav([['home', 'Home', 'home'], ['explore', 'Explore', 'explore'], ['search', 'Search', 'search'], ['library', 'Library', 'library']]);
+  $('#tabs').innerHTML = navLinks([['home', 'Home', 'home'], ['explore', 'Explore', 'explore'], ['search', 'Search', 'search'], ['library', 'Library', 'library']]);
   const sort = $('#sortBy');
   if (sort) sort.onchange = () => { JB.sort = sort.value; saveSettings(); render(); };
-  const listHere = JB.view === 'pl' ? 'pl:' + JB.arg : JB.view;
-  $('#side').innerHTML = `${nav(PAGES)}
-    <header class="side-head"><h3>Playlists</h3><button class="ctl" data-act="newList" title="New playlist">${ICONS.add}</button></header>
-    ${playlistKeys().map((k) => `<a class="lib-item ${k === listHere ? 'on' : ''}" href="#${k.replace(':', '-')}">${listCover(k)}<span class="row-text"><span class="row-name">${esc(nameOf(k))}</span><span class="row-sub">${plural(songsOf(k).length, 'song')}</span></span></a>`).join('')}`;
+  paintSide();
   renderPlayback();
   decorate();
 }
@@ -494,7 +491,7 @@ Object.assign(ACTIONS, {
   },
   boxWall: () => { const img = boxList[boxAt]; JB.wall = JB.wall === img.f ? '' : img.f; save('jbWall', JB.wall); render(); paintBox(); },
   noWall: () => { JB.wall = ''; save('jbWall', ''); render(); },
-  mood: (d) => { JB.mix = { ...MOODS[+d.i].mix }; save('jbMix', JB.mix); room.on = true; applyMix(); render(); toast(MOODS[+d.i].name); },
+  mood: (d) => { JB.mix = { ...MOODS[+d.i].mix }; save('jbMix', JB.mix); room.on = true; applyMix(); if (JB.view === 'tea') render(); else renderPlayback(); toast(MOODS[+d.i].name); },
   roomPower: () => {
     room.on = !room.on;
     if (room.on && !SOUNDS.some(([k]) => JB.mix[k] > 0)) JB.mix = { ...MOODS[0].mix };
@@ -634,7 +631,16 @@ async function init() {
   window.addEventListener('appinstalled', () => { installEvent = null; $('#installBtn').hidden = true; });
   window.addEventListener('hashchange', route);
   window.addEventListener('popstate', () => closeFull());
-  if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (navigator.serviceWorker) {
+    /* a newer version took over: show it at once, unless that would cut off your music or typing */
+    let had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!had) { had = true; return; }
+      if (audio.paused && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) location.reload();
+      else toast('A new version is ready. Refresh the page to see it.');
+    });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 
   try {
     const meta = await (await fetch('tracks-meta.json')).json();
