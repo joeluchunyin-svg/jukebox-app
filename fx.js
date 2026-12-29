@@ -3,7 +3,6 @@
 
 const calmPref = matchMedia('(prefers-reduced-motion: reduce)');
 const FX = { on: load('jbFx', !calmPref.matches) };
-const small = () => matchMedia('(max-width: 820px)').matches;
 const rand = (a, b) => a + Math.random() * (b - a);
 
 /* a new shuffle each visit, the same one while the app stays open */
@@ -170,7 +169,6 @@ ACTIONS.effects = () => { FX.on = !FX.on; save('jbFx', FX.on); applyFx(); toast(
 
 function initFx() {
   document.body.insertAdjacentHTML('beforeend', '<div id="sky" aria-hidden="true"></div>');
-  $('#player').insertAdjacentHTML('beforeend', `<div class="bars" aria-hidden="true">${Array.from({ length: 64 }, () => `<i style="animation-duration:${rand(.5, 1.2).toFixed(2)}s;animation-delay:-${rand(0, 1).toFixed(2)}s"></i>`).join('')}</div>`);
   applyFx();
   document.addEventListener('pointerdown', (e) => {
     if (e.target.closest('[data-act=play],[data-act=playKey],[data-act=shuffleAll],[data-act=like],[data-act=mood],[data-act=theme],#pToggle')) burst(e.clientX, e.clientY);
