@@ -30,5 +30,5 @@ function hostCut() {
 /* the website is public, so it comes without the manga pages: loading them is one click */
 const artMissing = () => JB.artReady && !ART.images.length;
 const artLoader = () => (artMissing() ? `<section class="art-loader"><div class="art-stack" aria-hidden="true">${[7, 1, 3].map((n) => `<i style="background-image:url(art/scene-${n}.jpg)"></i>`).join('')}</div>
-    <div><h2>Your manga pictures are not loaded here yet</h2><p>This website is public, so your pictures stay with you. Choose <b>golden-board-art.zip</b> once and the characters show up in the menu, the banners and the covers.</p>
+    <div><h2>Your manga pictures are not loaded here yet</h2><p>Anyone can open this website, so your pictures stay on your own devices. On your computer the Jukebox icon opens the full version. Here, choose <b>golden-board-art.zip</b> once and the characters show up in the menu, the banners and the covers.</p>
     <div class="actions"><button class="btn gold" data-act="pictures">${ICONS.gallery}<span>Load my pictures</span></button><span class="hidden-bit">or drop the file anywhere on this page</span></div></div></section>` : '');
