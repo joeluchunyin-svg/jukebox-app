@@ -208,6 +208,7 @@ const VIEWS = {
     const mixes = liveMixes(), discs = albums();
     return `
     <section class="hero" style="--h:${c.hue}">${heroInner(c)}</section>
+    ${small() ? installButton() : ''}
     ${artLoader()}
     ${quickPicks()}
     ${filmStrips()}
@@ -339,7 +340,7 @@ const VIEWS = {
   library() {
     return `${head('Your library', '', `<button class="btn" data-act="newList">${ICONS.add}<span>New playlist</span></button>`)}${libTabs()}
     <div class="grid">${[...playlistKeys(), ...liveMixes().map((k) => 'mix:' + k)].map((k) => listCard(k)).join('')}</div>
-    <div class="page-actions"><button class="btn" data-act="addMenu">${ICONS.add}<span>Add music</span></button><button class="btn" data-act="saveLibrary">Save library to a file</button><button class="btn" data-act="pictures">${ICONS.gallery}<span>Load art</span></button><button class="btn quiet" data-act="keys">Keyboard shortcuts</button><button class="btn quiet" data-act="effects">Effects on or off</button></div>`;
+    <div class="page-actions"><button class="btn" data-act="addMenu">${ICONS.add}<span>Add music</span></button><button class="btn" data-act="saveLibrary">Save library to a file</button><button class="btn" data-act="pictures">${ICONS.gallery}<span>Load art</span></button><button class="btn quiet" data-act="keys">Keyboard shortcuts</button><button class="btn quiet" data-act="effects">Effects on or off</button>${installButton()}</div>`;
   },
   liked() { return listPage('liked', '', '', 'Press the heart on a song and it lands here.'); },
   all() {
@@ -447,6 +448,7 @@ function render() {
 }
 
 function route() {
+  if (!history.state) history.replaceState({ n: ++LAYERS.at }, '');
   const [view, ...rest] = location.hash.slice(1).split('-');
   JB.view = VIEWS[view] ? view : 'home';
   JB.arg = rest.join('-');
@@ -470,8 +472,8 @@ function paintBox() {
       <button class="btn" data-act="boxWall">${JB.wall === img.f ? 'Remove wallpaper' : 'Set as wallpaper'}</button>
     </div>`;
 }
-function openBox(i) { boxList = shown.slice(); boxAt = i; $('#box').classList.add('on'); paintBox(); }
-function closeBox() { $('#box').classList.remove('on'); }
+function openBox(i) { boxList = shown.slice(); boxAt = i; if (!$('#box').classList.contains('on')) layerOpened(); $('#box').classList.add('on'); paintBox(); }
+function closeBox() { layerClosed($('#box')); }
 function boxStep(dir) { boxAt = (boxAt + dir + boxList.length) % boxList.length; paintBox(); }
 
 Object.assign(ACTIONS, {
@@ -629,10 +631,11 @@ async function init() {
     run();
   });
 
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; $('#installBtn').hidden = false; });
-  window.addEventListener('appinstalled', () => { installEvent = null; $('#installBtn').hidden = true; });
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; paintInstall(); });
+  window.addEventListener('appinstalled', () => { installEvent = null; paintInstall(); });
+  paintInstall();
   window.addEventListener('hashchange', route);
-  window.addEventListener('popstate', () => closeFull());
+  window.addEventListener('popstate', onBack);
   if (navigator.serviceWorker) {
     /* a newer version took over: show it at once, unless that would cut off your music or typing */
     let had = !!navigator.serviceWorker.controller;
@@ -646,7 +649,10 @@ async function init() {
 
   try {
     const meta = await (await fetch('tracks-meta.json')).json();
-    meta.forEach((t) => JB.tracks.push(makeTrack({ ...t, def: true, added: 1 }, 'tracks/' + t.file)));
+    /* older iPhones cannot play .ogg, so they get the same songs as .m4a and keep those offline */
+    const noOgg = !audio.canPlayType('audio/ogg; codecs=opus');
+    meta.forEach((t) => JB.tracks.push(makeTrack({ ...t, def: true, added: 1 }, 'tracks/' + (noOgg ? t.file.replace('.ogg', '.m4a') : t.file))));
+    if (noOgg && navigator.serviceWorker) navigator.serviceWorker.ready.then(() => setTimeout(() => JB.tracks.filter((t) => t.def).forEach((t) => fetch(t.url).catch(() => {})), 4000));
   } catch (e) {}
   /* show the app straight away; saved songs and pictures follow */
   JB.ready = true;
