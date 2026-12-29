@@ -493,6 +493,7 @@ function renderPlayback() {
   if (navigator.mediaSession) navigator.mediaSession.playbackState = playing ? 'playing' : t ? 'paused' : 'none';
   paintStage();
   followWords(audio.currentTime);
+  paintWaves();
 }
 
 /* ---------- one click handler for everything ---------- */
