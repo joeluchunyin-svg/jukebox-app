@@ -101,18 +101,12 @@
 .burst{position:fixed;z-index:55;width:18px;height:18px;pointer-events:none}
 
 /* ---------- while music plays ---------- */
-.bars{position:absolute;left:0;right:0;bottom:100%;height:18px;display:flex;align-items:flex-end;gap:2px;padding:0 2px;pointer-events:none;opacity:0;transition:opacity .4s}
-.bars i{flex:1;height:100%;transform-origin:bottom;transform:scaleY(.08);background:linear-gradient(0deg,hsl(var(--theme) 85% 66% / .8),transparent)}
-.playing .bars{opacity:.55}
-.playing .bars i{animation-name:bar;animation-iteration-count:infinite;animation-timing-function:ease-in-out;animation-direction:alternate}
-@keyframes bar{from{transform:scaleY(.1)}to{transform:scaleY(1)}}
 .now-art::before{content:"";position:absolute;inset:-9px;border-radius:18px;background:conic-gradient(from var(--spin,0deg),transparent,hsl(var(--theme) 90% 70% / .9),transparent 30%,transparent 55%,rgba(248,218,141,.9),transparent 80%);filter:blur(9px);opacity:0;transition:opacity .5s}
 .playing .now-art::before{opacity:.8;animation:spin 6s linear infinite}
 @property --spin{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes spin{to{--spin:360deg}}
 #app.playing #pCover{animation:glow 2.4s ease-in-out infinite}
 @keyframes glow{50%{box-shadow:0 0 18px hsl(var(--theme) 90% 65% / .85)}}
-#full.on .full-art{animation:pop .7s cubic-bezier(.2,.9,.3,1.2) both}
 
 /* ---------- the opening ---------- */
 #intro{position:fixed;inset:0;z-index:60;background:#07060b;overflow:hidden;cursor:pointer;transition:opacity .65s,transform .65s}
@@ -145,10 +139,9 @@
   .fan.f1{left:-38%}
   .fan.f2{right:-38%}
   .name-band>span{font-size:54px}
-  .bars{height:16px;left:8px;right:8px}
 }
 
 /* ---------- effects off ---------- */
 .calm *,.calm *::before,.calm *::after{animation:none !important}
-.calm #sky,.calm .bars,.calm .spark{display:none}
+.calm #sky,.calm .spark{display:none}
 .calm .waiting{opacity:1}
