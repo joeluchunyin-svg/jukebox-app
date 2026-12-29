@@ -147,9 +147,7 @@ body,input,textarea,button{font-family:var(--ui)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;padding:6px 12px;align-items:center}
 kbd{justify-self:start;min-width:30px;padding:3px 9px;border-radius:6px;background:var(--raise-2);font:600 12.500px var(--ui);text-align:center}
 
-/* ---------- home: greeting and quick tiles ---------- */
-.hello{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:2px 0 14px}
-.hello h1{font:700 clamp(25px,2.7vw,38px)/1.1 var(--display)}
+/* ---------- home: quick tiles ---------- */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-bottom:24px}
 .tile{position:relative;display:flex;align-items:center;gap:14px;height:64px;padding-right:58px;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.075);font-weight:700;transition:background .2s,transform .2s}
 .tile:hover{background:rgba(255,255,255,.14);transform:translateY(-2px)}
