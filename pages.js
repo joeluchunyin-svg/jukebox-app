@@ -411,6 +411,7 @@ function render() {
   const scroll = view.scrollTop;
   shown = []; railId = 0;
   paintLook();
+  $('#artBtn').hidden = !artMissing();
   view.innerHTML = VIEWS[JB.view]();
   view.scrollTop = scroll;
   const wall = imageByFile(JB.wall) || (JB.wall.startsWith('scene-') ? { url: `art/${JB.wall}.jpg` } : null);
@@ -552,6 +553,7 @@ function wireTilt() {
 /* ---------- start ---------- */
 async function init() {
   $('#searchIco').innerHTML = ICONS.search;
+  $('#artBtn').innerHTML = ICONS.gallery + '<span>Load my pictures</span>';
   $('#installBtn').innerHTML = ICONS.install + '<span>Install</span>';
   $('#pPrev').innerHTML = ICONS.prev;
   $('#pNext').innerHTML = ICONS.next;
