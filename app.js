@@ -86,6 +86,8 @@ const saveSettings = () => save('jbSettings', { shuffle: JB.shuffle, repeat: JB.
 const keyArg = (key) => key.slice(key.indexOf(':') + 1);
 function songsOf(key) {
   if (key === 'liked') return known(JB.liked);
+  if (key === 'recent') return known(JB.recent);
+  if (key === 'made') return madeIds();
   const kind = key.split(':')[0], arg = keyArg(key);
   if (kind === 'pl') return known(JB.playlists.find((p) => p.id === arg)?.songs);
   if (kind === 'album') return inAlbumOrder(JB.tracks.filter((t) => albumKey(t) === arg)).map((t) => t.id);
@@ -95,6 +97,8 @@ function songsOf(key) {
 }
 function nameOf(key) {
   if (key === 'liked') return 'Liked songs';
+  if (key === 'recent') return 'Recently played';
+  if (key === 'made') return 'Your mix';
   const kind = key.split(':')[0], arg = keyArg(key);
   if (kind === 'pl') return JB.playlists.find((p) => p.id === arg)?.name || 'Playlist';
   if (kind === 'album') return arg.split('|').slice(1).join('|');
@@ -133,7 +137,7 @@ function coverInfo(id) {
 }
 const artSrc = (id) => (id ? coverInfo(id).url : 'icons/icon-512.png');
 const cover = (id) => `<img class="cover" src="${artSrc(id)}" alt="" loading="lazy">`;
-const subOf = (t) => t.artist || (t.def ? 'Golden Board' : 'Unknown artist');
+const subOf = (t) => t.artist || coverInfo(t.id).cast?.name || (t.def ? 'Golden Board' : 'Unknown artist');
 
 /* ---------- storage ---------- */
 let dbPromise;
@@ -374,7 +378,7 @@ async function removeTrack(id) {
 }
 function probe(t) {
   const a = new Audio(); a.preload = 'metadata';
-  const done = () => { if (!isFinite(a.duration)) return; t.dur = a.duration; $$(`[data-dur="${t.id}"]`).forEach((el) => { el.textContent = fmtT(t.dur); }); };
+  const done = () => { if (!isFinite(a.duration)) return; t.dur = a.duration; $$(`[data-dur="${t.id}"]`).forEach((el) => { el.textContent = fmtT(t.dur); }); clearTimeout(probe.wait); probe.wait = setTimeout(paintMaker, 300); };
   a.addEventListener('durationchange', done);
   fixDuration(a);
   a.src = t.url;
@@ -382,7 +386,13 @@ function probe(t) {
 function like(id) {
   JB.liked = JB.liked.includes(id) ? JB.liked.filter((x) => x !== id) : [id, ...JB.liked];
   save('jbLiked', JB.liked);
-  render();
+  /* only lists that show liked songs need rebuilding; elsewhere the hearts change in place */
+  if (JB.view === 'liked') return render();
+  $$('.ctl.like').forEach((el) => { if (el.dataset.id === id) el.outerHTML = likeButton(id); });
+  paintSide();
+  if (JB.pick === 'liked') paintPicks();
+  if (MAKER.liked) paintMaker();
+  renderPlayback();
 }
 function setCover(id, value) {
   if (value) JB.covers[id] = value; else delete JB.covers[id];
@@ -479,6 +489,7 @@ function renderPlayback() {
     ${wordsPeek(t.id)}
     <div class="box"><h4>Up next</h4>${queueHTML()}</div>` : '');
   if (t) wearColour(artSrc(t.id));
+  paintBoard();
   if (navigator.mediaSession) navigator.mediaSession.playbackState = playing ? 'playing' : t ? 'paused' : 'none';
   paintStage();
   followWords(audio.currentTime);
