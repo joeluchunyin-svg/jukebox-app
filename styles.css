@@ -220,6 +220,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 .faces img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;margin-bottom:4px;transition:transform .2s}
 .faces button:hover img{transform:scale(1.07)}
 .faces button.on img{outline:2px solid var(--gold-hi)}
+.faces.squares img{aspect-ratio:1}
 .faces span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #newForm{display:flex;gap:8px;padding:6px 10px}
 #newForm input{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
