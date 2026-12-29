@@ -14,7 +14,7 @@ const head = (title, sub, extra) => `<header class="page-title banner">${drift(b
 
 function songCard(id) {
   const t = byId(id);
-  return `<div class="song tilt" role="button" tabindex="0" data-act="playOr" data-id="${id}" data-ctx="" data-track="${id}" style="--h:${coverInfo(id).cast?.hue ?? 42}">
+  return `<div class="song tilt" role="button" tabindex="0" data-act="playOr" data-id="${id}" data-ctx="" data-track="${id}" style="--h:${coverInfo(id).hue ?? coverInfo(id).cast?.hue ?? 42}">
     <div class="song-art"><div class="char-in">${cover(id)}<span class="shine"></span><span class="fab">${ICONS.play}</span></div>${flutter()}</div>
     <b>${esc(t.name)}</b><small>${esc(subOf(t))}</small>
   </div>`;
