@@ -34,17 +34,23 @@ function filmStrips(set) {
   const all = shuffled(pictures());
   if (!all.length) return '';
   const start = set ? Math.floor(all.length / 2) : 0;
-  const take = (from) => Array.from({ length: Math.min(12, all.length) }, (_, k) => all[(start + from + k) % all.length]);
-  return `<section class="strips" aria-hidden="true">${drift(take(0), 80)}${drift(take(12), 95, true)}</section>`;
+  /* colour leads: the top row is all colour, the row below mixes in the ink pages */
+  const bright = coloured(all).length ? coloured(all) : all, half = set ? Math.floor(bright.length / 2) : 0;
+  const top = Array.from({ length: Math.min(12, bright.length) }, (_, k) => bright[(half + k) % bright.length]);
+  const spare = bright.filter((i) => !top.includes(i)), ink = all.filter((i) => i.bw);
+  const rest = Array.from({ length: 12 }, (_, k) => (k % 2 ? ink[(start + k) % ink.length] : spare[k % spare.length])).filter(Boolean);
+  const low = rest.length ? [...new Set(rest)] : all;
+  const under = Array.from({ length: Math.min(12, low.length) }, (_, k) => low[k]);
+  return `<section class="strips" aria-hidden="true">${drift(top, 80)}${drift(under, 95, true)}</section>`;
 }
 
 /* five slanted panels that open up as you point at them */
 function panelWall() {
-  const chosen = withPictures().length ? withPictures().map((c) => ({ url: portraitOf(c.id), name: c.name }))
+  const chosen = withPictures().length ? withPictures().map((c) => ({ url: portraitOf(c.id), name: c.name, id: c.id }))
     : pictures().map((i) => ({ url: i.url, name: '' }));
   const from = SEED % Math.max(1, chosen.length);
   const five = Array.from({ length: Math.min(5, chosen.length) }, (_, k) => chosen[(from + k) % chosen.length]);
-  return `<section class="panels" aria-hidden="true">${five.map((p) => `<figure style="background-image:url('${p.url}')"><figcaption>${esc(p.name.replace('The ', '').replace(' Family', ''))}</figcaption></figure>`).join('')}</section>`;
+  return `<section class="panels">${five.map((p) => `<figure ${p.id ? `data-act="go" data-go="who-${p.id}"` : ''} style="background-image:url('${p.url}')"><figcaption>${esc(p.name.replace('The ', '').replace(' Family', ''))}</figcaption></figure>`).join('')}</section>`;
 }
 
 /* a wide banner with one big picture slowly moving behind the words */
