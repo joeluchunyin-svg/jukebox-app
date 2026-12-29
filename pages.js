@@ -10,7 +10,7 @@ function rail(title, inner, cls, more) {
     </header><div class="rail ${cls || ''}" id="${id}">${inner}</div></section>`;
 }
 const more = (go, text = 'Show all') => `<a class="link" href="#${go}">${text}</a>`;
-const head = (title, sub, extra) => `<header class="page-title banner">${drift(bannerSet(), 70)}<i class="trim" aria-hidden="true"></i><div class="banner-text"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra || ''}</header>`;
+const head = (title, sub, extra) => `<header class="page-title banner">${drift(bannerSet(), 70)}<i class="trim" aria-hidden="true"></i><div class="banner-text"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${hostCut()}${extra || ''}</header>`;
 
 function songCard(id) {
   const t = byId(id);
@@ -208,6 +208,7 @@ const VIEWS = {
     const mixes = liveMixes(), discs = albums();
     return `
     <section class="hero" style="--h:${c.hue}">${heroInner(c)}</section>
+    ${artLoader()}
     ${quickPicks()}
     ${filmStrips()}
     ${rail('The cast', CAST.map(castCard).join(''), '', more('cast'))}
@@ -276,7 +277,7 @@ const VIEWS = {
     const fanOnly = JB.arg === 'fanart';
     const art = fanOnly ? ART.images.filter((i) => i.fan) : pictures(who ? { who } : {});
     const added = ART.images.some((i) => i.fan && i.url.startsWith('blob:'));
-    return `${head('Gallery', plural(art.length, 'picture'), `<div class="actions flush"><button class="btn" data-act="pictures">${ICONS.add}<span>Add fanart</span></button><button class="btn" data-act="pastePicture">Paste picture</button>${findFanart(who)}${JB.wall ? '<button class="btn quiet" data-act="noWall">Clear wallpaper</button>' : ''}${added ? '<button class="btn quiet" data-act="dropFanart">Remove added</button>' : ''}</div>`)}
+    return `${head('Gallery', plural(art.length, 'picture'), `<div class="actions flush"><button class="btn" data-act="pictures">${ICONS.add}<span>Add fanart</span></button><button class="btn" data-act="pastePicture">Paste picture</button>${findFanart(who)}${JB.wall ? '<button class="btn quiet" data-act="noWall">Clear wallpaper</button>' : ''}${added ? '<button class="btn quiet" data-act="dropFanart">Remove added</button>' : ''}</div>`)}${artLoader()}
     <div class="chips"><a class="chip ${who || fanOnly ? '' : 'on'}" href="#gallery">All</a><a class="chip ${fanOnly ? 'on' : ''}" href="#gallery-fanart">Fanart</a>${CAST.map((c) => `<a class="chip ${who === c.id ? 'on' : ''}" href="#gallery-${c.id}">${esc(c.name)}</a>`).join('')}</div>
     ${art.length ? `<div class="masonry">${art.map(picTile).join('')}</div>` : emptyNote(fanOnly ? 'No fanart yet. Press Add fanart, or save pictures into the fanart folder and reload.' : 'Nothing for this character yet.')}`;
   },
@@ -399,7 +400,6 @@ function paintLook() {
   else $('#app').style.removeProperty('--theme');
 }
 
-const navLinks = (list) => list.map(([v, label, icon]) => `<a class="nav ${(PARENT[JB.view] || JB.view) === v ? 'on' : ''}" href="#${v}">${ICONS[icon]}<span>${label}</span></a>`).join('');
 function paintSide() {
   const listHere = JB.view === 'pl' ? 'pl:' + JB.arg : JB.view;
   $('#side').innerHTML = `${navLinks(PAGES)}
@@ -437,7 +437,7 @@ function render() {
     };
   });
 
-  $('#tabs').innerHTML = navLinks([['home', 'Home', 'home'], ['explore', 'Explore', 'explore'], ['search', 'Search', 'search'], ['library', 'Library', 'library']]);
+  $('#tabs').innerHTML = navLinks([['home', 'Home', 'home'], ['explore', 'Explore', 'explore'], ['search', 'Search', 'search'], ['library', 'Library', 'library']], true);
   const sort = $('#sortBy');
   if (sort) sort.onchange = () => { JB.sort = sort.value; saveSettings(); render(); };
   paintSide();
@@ -652,6 +652,7 @@ async function init() {
   try { await loadSavedSongs(); } catch (e) {}
   await loadMusicFolder();
   await loadArt();
+  JB.artReady = true;
   restoreNow();
   JB.tracks.forEach(probe);
   render();
