@@ -4,7 +4,7 @@
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
-const small = () => matchMedia('(max-width: 820px)').matches;
+const small = () => matchMedia('(max-width: 820px), (max-width: 1000px) and (max-height: 480px)').matches;
 
 const svg = (body, fill) => `<svg viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="${fill ? 'none' : 'currentColor'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const ICONS = {
@@ -38,6 +38,7 @@ const ICONS = {
   repeatOne: svg('<path d="M4.5 8H16a4 4 0 014 4v1M15 4.3 20 8l-5 3.700M19.500 16H8a4 4 0 01-4-4v-1M9 19.700 4 16l5-3.700M12.300 14v-4l-1.300.8"/>'),
   sliders: svg('<path d="M6 4v6M6 15v5M12 4v2M12 11v9M18 4v9M18 18v2M3.500 12.500h5M9.500 8.500h5M15.500 15.500h5"/>'),
   grip: svg('<path d="M5 9h14M5 15h14"/>'),
+  share: svg('<path d="M12 15V3.500M8 7l4-4 4 4M7 10.500H5.500v10h13v-10H17"/>'),
   install: svg('<path d="M12 3v12.500M7 11l5 5 5-5M5 19.500h14"/>'),
 };
 
@@ -421,14 +422,32 @@ function setCover(id, value) {
 }
 
 /* ---------- menus ---------- */
+/* The back button (or back swipe) of a phone closes what is open on top instead of leaving the page.
+   Everything that opens adds a step to the history; closing it any other way leaves a spare step,
+   which the next press of back skips over. */
+const LAYERS = { at: 0, spare: 0, popping: false };
+function layerOpened() { history.pushState({ n: ++LAYERS.at }, ''); }
+function layerClosed(el) { if (el.classList.contains('on') && !LAYERS.popping) LAYERS.spare++; el.classList.remove('on'); }
+function onBack() {
+  const s = history.state;
+  if (!s) return;
+  const back = s.n < LAYERS.at;
+  LAYERS.at = s.n;
+  LAYERS.popping = true;
+  const top = back && ['#sheet', '#box', '#full'].find((q) => $(q).classList.contains('on'));
+  if (top) ({ '#sheet': closeSheet, '#box': closeBox, '#full': closeFull })[top]();
+  LAYERS.popping = false;
+  if (back && !top && LAYERS.spare) { LAYERS.spare--; history.back(); }
+}
 let sheetBody = null;
 function openSheet(title, body) {
   sheetBody = body;
   $('#sheet').innerHTML = `<header><h3>${esc(title)}</h3><button class="ctl" data-act="closeSheet" title="Close">${ICONS.close}</button></header><div class="sheet-body">${body()}</div>`;
+  if (!$('#sheet').classList.contains('on')) layerOpened();
   $('#sheet').classList.add('on'); $('#backdrop').classList.add('on');
 }
 function updateSheet() { if (sheetBody) $('#sheet .sheet-body').innerHTML = sheetBody(); }
-function closeSheet() { sheetBody = null; $('#sheet').classList.remove('on'); $('#backdrop').classList.remove('on'); }
+function closeSheet() { sheetBody = null; layerClosed($('#sheet')); $('#backdrop').classList.remove('on'); }
 const check = (on) => `<span class="check ${on ? 'on' : ''}"></span>`;
 function songMenu(id) {
   const t = byId(id);
@@ -520,6 +539,11 @@ function renderPlayback() {
 
 /* ---------- one click handler for everything ---------- */
 let installEvent = null;
+const isApple = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const canInstall = () => !isApp() && !!(installEvent || isApple);
+const installButton = () => `<button class="btn can-install" data-act="install" ${canInstall() ? '' : 'hidden'}>${ICONS.install}<span>Install the app</span></button>`;
+function paintInstall() { $$('.can-install, #installBtn').forEach((b) => { b.hidden = !canInstall(); }); }
 let pendingCast = null;
 const ACTIONS = {
   go: (d) => { closeSheet(); if (location.hash === '#' + d.go) route(); else location.hash = d.go; },
@@ -579,5 +603,8 @@ const ACTIONS = {
     toast(d.m === 'song' ? 'Stops when this song ends' : +d.m ? `Fades out in ${d.m} minutes` : 'Sleep timer off');
     renderPlayback();
   },
-  install: async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice; installEvent = null; $('#installBtn').hidden = true; },
+  install: async () => {
+    if (!installEvent) return openSheet('Put Jukebox on your home screen', () => `<ol class="steps"><li><span>Tap the <b>Share</b> button ${ICONS.share} in Safari.</span></li><li><span>Choose <b>Add to Home Screen</b>.</span></li><li><span>Open Jukebox from your home screen and add your songs and pictures there. It keeps them apart from Safari.</span></li></ol>`);
+    installEvent.prompt(); await installEvent.userChoice; installEvent = null; paintInstall();
+  },
 };
