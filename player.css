@@ -107,7 +107,7 @@ body,input,textarea,button{font-family:var(--ui)}
 .st-extra button:hover{color:#fff;background:rgba(255,255,255,.1)}
 .st-extra .on{color:var(--art)}
 .st-extra svg{width:19px;height:19px}
-@media (max-width:1180px) and (min-width:821px){.st-extra span{display:none}}
+@media (min-width:1001px) and (max-width:1180px),(min-width:821px) and (max-width:1180px) and (min-height:481px){.st-extra span{display:none}}
 
 /* ---------- queue ---------- */
 .queue li{position:relative;transition:transform .18s,background .15s}
@@ -193,7 +193,7 @@ kbd{justify-self:start;min-width:30px;padding:3px 9px;border-radius:6px;backgrou
 #now .btn{margin-top:4px}
 
 /* ---------- phone ---------- */
-@media (max-width:820px){
+@media (max-width:820px),(max-width:1000px) and (max-height:480px){
   #tabs{background:linear-gradient(transparent,var(--bg) 40%)}
   #player .wave{display:none}
   #full{padding-left:20px;padding-right:20px;gap:14px}
@@ -222,7 +222,7 @@ kbd{justify-self:start;min-width:30px;padding:3px 9px;border-radius:6px;backgrou
   .week div:nth-child(odd) span{visibility:hidden}
   .sorts{margin:0}
 }
-@media (max-height:640px) and (min-width:821px){.st-foot{gap:4px 20px}.st-btns .play-main{width:50px;height:50px}}
+@media (min-width:1001px) and (max-height:640px),(min-width:821px) and (min-height:481px) and (max-height:640px){.st-foot{gap:4px 20px}.st-btns .play-main{width:50px;height:50px}}
 
 /* ---------- effects off ---------- */
 .calm .st-wall .wall-col,.calm .st-disc{animation:none !important}
