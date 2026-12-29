@@ -1,6 +1,6 @@
 /* Jukebox PWA — service worker: caches the app shell + default tracks so the app
    works fully offline after the first load (or once installed). */
-const CACHE = 'jukebox-v15';
+const CACHE = 'jukebox-v16';
 const FONTS = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Figtree:wght@400..800&display=swap';
 /* the private art folder only exists in the copy on your own computer */
 async function cacheCast(cache) {
@@ -21,17 +21,19 @@ async function cacheFonts(cache) {
 const ASSETS = [
   './',
   'index.html',
-  'styles.css?v=15',
-  'app.js?v=15',
-  'player.js?v=15',
-  'library.js?v=15',
-  'stage.js?v=15',
-  'player.css?v=15',
-  'pages.js?v=15',
-  'fx.js?v=15',
-  'fx.css?v=15',
-  'themes.css?v=15',
-  'art.js?v=15',
+  'styles.css?v=16',
+  'app.js?v=16',
+  'player.js?v=16',
+  'library.js?v=16',
+  'stage.js?v=16',
+  'player.css?v=16',
+  'home.js?v=16',
+  'home.css?v=16',
+  'pages.js?v=16',
+  'fx.js?v=16',
+  'fx.css?v=16',
+  'themes.css?v=16',
+  'art.js?v=16',
   'manifest.json',
   'tracks-meta.json',
   'icons/icon-192.png',
@@ -92,7 +94,7 @@ self.addEventListener('fetch', (e) => {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).then((res) => { caches.open(CACHE).then((c) => c.put('index.html', res.clone())); return res; })
+      fetch(req.url, { cache: 'no-cache' }).then((res) => { const copy = res.clone(); if (res.ok) caches.open(CACHE).then((c) => c.put('index.html', copy)); return res; })
         .catch(() => caches.match('index.html'))
     );
     return;
