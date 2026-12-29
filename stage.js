@@ -69,11 +69,11 @@ function openFull() {
   const full = $('#full');
   if (full.classList.contains('on')) return;
   full.classList.add('on');
-  history.pushState({ full: true }, '');
+  layerOpened();
   paintStage();
   requestAnimationFrame(paintFrame);
 }
-function closeFull() { $('#full').classList.remove('on'); }
+function closeFull() { layerClosed($('#full')); }
 function stagePanel(name) {
   STAGE.panel = STAGE.panel === name && $('#full').classList.contains('on') ? '' : name;
   save('jbStage', STAGE);
